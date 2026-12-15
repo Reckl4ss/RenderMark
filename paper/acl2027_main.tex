@@ -1,0 +1,405 @@
+\documentclass[11pt]{article}
+
+% Official *ACL style (acl-org/acl-style-files)
+% Change "review" to "final" for camera-ready, or "preprint" for non-anonymous arXiv.
+\usepackage[review]{acl}
+
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{enumitem}
+
+\setlist[itemize]{leftmargin=1.15em,itemsep=1pt,topsep=1.5pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=1.3em,itemsep=1pt,topsep=1.5pt,parsep=0pt}
+
+\definecolor{softbg}{RGB}{240,246,250}
+
+\newtheorem{proposition}{Proposition}
+
+\title{RenderMark: Preserving Provenance from\\LLM-Generated Code to Video}
+
+\author{Anonymous ACL Submission}
+
+\begin{document}
+\maketitle
+
+% =========================================================================
+% ABSTRACT
+% =========================================================================
+\begin{abstract}
+Large language models and coding agents increasingly produce explainer videos, charts, and mathematical animations as executable HTML/SVG/JS or Manim programs whose output circulates purely as MP4 video. Once code is rasterized, text and code watermarks vanish completely, diffusion-latent watermarks have no stochastic manifold to modify, and post-hoc pixel watermarks degrade flat vector fills with grain or edge halos while failing under modern spatial washing. We introduce \textbf{RenderMark}, a zero-training provenance framework that embeds a keyed 32-bit identifier directly at the code-to-pixel rendering boundary. Exploiting renderer access to object identity and time, RenderMark partitions foreground vector objects into area-balanced opposing paint groups whose temporal color modulation cancels in the frame mean and leaves backdrops unmodulated, while a fully blind \emph{2-fold split-pilot} extractor recovers the signed spatial pattern and payload from distributed video alone---without source code, reference frames, or object masks. Paired with a decoder-only 1D blind speed synchronizer and symmetric $32{,}768$-draw null calibration, RenderMark achieves lower flat-region variance than VideoSeal and PixelSeal on $28/29$ scenes ($24/29$ exact zero), improves clock-matched PSNR by $+6.18$~dB and global-deflicker recovery from $1/8$ to $7/8$ in controlled ablation, lifts $1.05\times$ playback-speed verification from $0/30$ to $27/30$ ($7/8$ GLM and $7/8$ Qwen HTML videos; $13/14$ Manim), and verifies $61/66$ ($66/66$ detected) across 11 spatial, generative, and geometric removal attacks---including $6/6$ vs.\ $0$--$2/6$ under Real-ESRGAN super-resolution washing.
+\end{abstract}
+
+% =========================================================================
+% 1. INTRODUCTION
+% =========================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Coding agents and large language models (LLMs) have turned executable code into a first-class visual synthesis medium. Rather than generating video frames pixel by pixel, modern LLM workflows author HTML/SVG/JS documents and Manim Python scripts that compile into animated data graphics, technical explainers, and educational videos~\citep{gao2026rethinking}. Yet once a platform renders an LLM-generated script into an MP4 file and delivers it to viewers, the source program disappears. How can the platform blindly verify which export reached an audience from the distributed video alone?
+
+Consider two LLM-generated scripts that differ only in variable names, comments, or token sampling choices: after headless execution and rasterization, they produce \emph{byte-identical video frames}. This simple observation exposes an \textbf{Execution Provenance Gap} where every existing provenance paradigm breaks down:
+\begin{itemize}
+  \item \textbf{Text and code watermarks vanish upon execution.} Lexical or token-distribution watermarks embedded by an LLM exist solely in the source string and leave zero trace in the rendered pixels.
+  \item \textbf{Diffusion-latent watermarks do not apply.} In-generation video watermarks such as VideoShield~\citep{hu2025videoshield} modify stochastic initial Gaussian noise in latent diffusion models; deterministic code renderers (Chromium, Cairo/Manim) have no diffusion noise manifold.
+  \item \textbf{Post-hoc pixel watermarks clash with flat vector media.} Post-render schemes---classical transform coders (DWT-DCT-SVD) and neural encoders~\citep{zhang2019rivagan,fernandez2024videoseal,soucek2025pixelseal,bui2025trustmark}---stamp 2D spatial high- or mid-frequency residuals onto finalized frames. On piecewise-constant vector fills and razor-sharp typography, spatial residuals create visible mottling or edge haloing (Figure~\ref{fig:purity}) and are easily stripped by spatial restoration, neural compression, or orientation shifts.
+\end{itemize}
+
+\begin{figure*}[t!]
+  \centering
+  \includegraphics[width=0.86\textwidth,height=0.475\textheight,keepaspectratio]{figures/fig1_visual_purity_frames.pdf}
+  \caption{\textbf{Visual purity across three code-rendered scenes (HTML and Manim).} Clean originals vs.\ RenderMark and three matched 32-bit post-hoc neural baselines (VideoSeal, PixelSeal, TrustMark-Q), showing full frames, $4\times$ ROI crops, and $20\times$ amplified residuals $|\text{Marked}-\text{Clean}|\times 20$. RenderMark leaves backdrops untouched ($0.00$ residual, zero edge halos), whereas neural encoders inject edge halos (VideoSeal), flat mottling (PixelSeal), or pervasive grain (TrustMark-Q).}
+  \label{fig:purity}
+\end{figure*}
+
+\textbf{Key Insight.} At the moment of execution, the trusted rendering engine holds a decisive structural asymmetry over any post-hoc encoder: it knows exact \emph{vector object boundaries} and \emph{animation time}. \textbf{RenderMark} exploits this render-time privilege once to embed a keyed 32-bit payload directly into the code-to-pixel pipeline---with zero neural training and zero edits to user animation logic---while requiring \emph{only the distributed video and secret key} at verification time.
+
+Instead of adding 2D spatial texture noise, RenderMark modulates the uniform paint colors of entire foreground vector objects along time using a perceptually asymmetric 3-axis $(Y, C_b, C_r)$ cyclic spread-spectrum packet. Every pixel inside a modulated object receives the exact same color offset at frame $t$, so intra-object spatial variance is strictly zero and typography stays razor sharp. Crucially, when balanced foreground coverage is present, a \textbf{Foreground Coverage Router} assigns foreground objects to two area-balanced opposing paint groups ($+\Delta$ vs.\ $-\Delta$) while excluding dark and full-stage backdrops. The opposing shifts cancel in the frame average---keeping backdrops silent and defeating global temporal deflickering---yet create a crisp signed spatial contrast.
+
+This raises the central technical challenge: \emph{if opposing groups cancel in the frame average and both the source code and object masks vanish after export, how can a blind verifier know which pixels carried $+\Delta$ and which carried $-\Delta$?} RenderMark solves this via \textbf{2-fold split-pilot cross-fitting}: partitioning 36 keyed sync pilots into two disjoint folds, fitting signed spatial patterns on one fold and testing out-of-sample agreement on the other. Because the estimator depends only on inner products over spatial region columns, it blindly locks onto foreground objects, ignores static picture-in-picture borders, and survives $180^\circ$ rotations without test-time augmentation. Finally, to handle playback speed changes (e.g., $1.05\times$), we add a decoder-only 1D blind speed synchronizer and identify a finite-rank \textbf{Bonferroni ceiling collision} in multi-scale calibration, resolving it via symmetric $32{,}768$-draw null banks.
+
+\textbf{Contributions.}
+\begin{enumerate}
+  \item \textbf{Execution-Boundary Provenance Across Two Code Renderers.} We formalize code-to-video watermarking at the rendering layer across Playwright/Chromium (HTML/SVG/JS) and Manim/Cairo, preserving exact zero intra-object spatial variance and surviving spatial operators that conserve macroscopic region means.
+  \item \textbf{Balanced Object Modulation, Blind Split-Pilot Recovery, and Symmetric Blind Speed Sync.} We pair area-balanced anti-phase object modulation with a mask-free 2-fold split-pilot blind extractor and a decoder-only 1D speed synchronizer backed by a finite-rank calibration analysis.
+  \item \textbf{Comprehensive Matched-Payload Evaluation.} Across 30 LLM-generated HTML (GLM and Qwen) and Manim scenes, controlled $2\times 2$ causal ablations, blind speed evaluations, and a 7-method $\times$ 11-attack removal stress test, RenderMark decisively outperforms post-hoc pixel watermarks on flat-region purity ($28/29$ scenes cleaner; $24/29$ exact zero), spatial/geometric removal ($61/66$ vs.\ $2$--$47/66$; $6/6$ vs.\ $0$--$2/6$ on Real-ESRGAN), and global deflickering ($18/18$ object-routed), while matching $90.0\%$ verified recovery under $1.05\times$ speed shifts ($0/30$ clean false positives).
+\end{enumerate}
+
+% =========================================================================
+% 2. RELATED WORK
+% =========================================================================
+\section{Related Work}
+\label{sec:related}
+
+\textbf{LLM Code-to-Visual Generation and Provenance.} Coding LLMs increasingly synthesize visual artifacts via executable specifications (HTML/SVG/JS, Manim), motivating provenance mechanisms tailored specifically to code-rendered media~\citep{gao2026rethinking}. Standard LLM text/code watermarks rely on observing token sequences, which are completely destroyed upon execution and video rasterization. Conversely, traditional SVG vector watermarks perturb geometric path coordinates and require raw XML source files for extraction, failing once exported to MP4. RenderMark bridges this gap by injecting provenance at the code-to-pixel rendering boundary while verifying blindly from video alone.
+
+\textbf{Post-Hoc Pixel vs.\ In-Generation Video Watermarking.} Classical frequency schemes (DWT-DCT-SVD) and learned pixel encoders---including HiDDeN~\citep{zhu2018hidden}, StegaStamp~\citep{tancik2020stegastamp}, RivaGAN~\citep{zhang2019rivagan}, VideoSeal~\citep{fernandez2024videoseal}, PixelSeal~\citep{soucek2025pixelseal}, TrustMark~\citep{bui2025trustmark}, and VINE~\citep{lu2025vine}---add spatial perturbations after rasterization. While effective on textured natural scenes, they require per-frame neural inference and alter flat vector surfaces. In-generation diffusion watermarks such as VideoShield~\citep{hu2025videoshield} embed signals in diffusion latents and cannot watermark deterministic code engines.
+
+\textbf{Watermark Removal Attacks.} Recent attacks systematically target spatial pixel residuals: autoencoder/diffusion regeneration~\citep{zhao2024provably,rombach2022ldm,liu2025ctrlregen}, learned neural compression~\citep{an2024waves,balle2018variational,begaint2020compressai}, spectral amplitude disruption~\citep{kassis2025unmarker}, collaborative denoising~\citep{dabov2007bm3d}, blind AI super-resolution~\citep{wang2021realesrgan}, and video-level perturbations benchmarked in VideoMarkBench~\citep{jiang2025videomarkbench}. Because preserving visual fidelity requires conserving macroscopic object colors, RenderMark's spatial-DC temporal carrier is structurally orthogonal to spatial washing.
+
+% =========================================================================
+% 3. METHOD
+% =========================================================================
+\section{Method}
+\label{sec:method}
+
+\begin{figure*}[t!]
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.38\textheight,keepaspectratio]{figures/fig4_architecture_and_ablation.pdf}
+  \caption{\textbf{RenderMark pipeline and controlled $2\times 2$ ablation.} (a) Source code (HTML/SVG/JS or Manim) is watermarked at render time via our Foreground Coverage Router carrying a 160-frame 3-axis cyclic packet and Rate-$1/2$ $K=7$ TBCC; blind extraction runs 1D speed search, parallel split-pilot object and global branches, and symmetric $32{,}768$-draw Bonferroni fusion from video and key alone. (b) Controlled $2\times 2$ ablation across 8 shared scenes (nominal clean reference: $+5.95$~dB PSNR with motion off, $-95.1\%$ BG $\text{dtLab}$, $1/8 \to 7/8$ deflicker; clock-matched $+6.18$~dB in Table~\ref{tab:ablation}).}
+  \label{fig:arch}
+\end{figure*}
+
+\subsection{Channel Formulation at the Code-to-Pixel Boundary}
+\label{sec:formulation}
+
+Given an executable program $C$, secret key $K$, and 32-bit export identifier $m \in \{0,1\}^{32}$, a trusted server executes the watermarked renderer $X^w = \mathcal{R}(C, K, m)$ and exports an MP4 video. After arbitrary black-box or no-box distribution transforms $\mathcal{A}$ (transcoding, cropping, color jitter, super-resolution, neural compression, VAE regeneration, rotation, overlays, deflickering, or playback speed shifts), a strictly blind verifier computes $(Z, \hat{m}) = D_K(\mathcal{A}(X^w))$ using \emph{only} the suspect video and key $K$.
+
+Whereas post-hoc encoders add a spatial pixel residual $X_t^w = X_t + \delta_t$, RenderMark intercepts paint colors $c_{o,t}$ inside the rasterizer:
+\begin{equation}
+  X_t^w = \operatorname{Raster}\!\Big(C,\; \tau_t,\; \big\{\operatorname{clip}(c_{o,t} + q_o\, d_t)\big\}_o\Big),
+  \label{eq:render}
+\end{equation}
+where $q_o \in \{-1, 0, +1\}$ assigns object $o$ to opposing foreground groups ($\pm 1$) or leaves it untouched ($0$), and $\tau_t$ is the virtual frame clock.
+
+\textbf{Perceptually Asymmetric 3-Axis Cyclic Packet.} To enable synchronization from any clip start time, $d_t \in \mathbb{R}^3$ tiles a periodic $P = 160$-frame packet ($5.33$~s at $30$~fps). Let $u = t \bmod 160$, color axes $a \in \{Y, C_b, C_r\}$, chip widths $w = (4, 2, 2)$ frames ($3.75$~Hz luminance, $7.50$~Hz rapid chromatic alternation), and BT.601 transform $B$:
+\begin{equation}
+  d_t = B^{-1}\!\left[\beta_a\, s_{a,\lfloor u/(2w_a)\rfloor}\, (-1)^{\lfloor u/w_a\rfloor}\right]_{a}.
+  \label{eq:packet}
+\end{equation}
+Every complete slot is Manchester-balanced (summing to zero in time). Across $(20, 40, 40)$ slots per cycle, $36$ carry sync pilots ($12$ per axis, with orthogonal paired chroma signs) and $64$ carry coded bits from a Rate-$1/2$, $K=7$ tail-biting convolutional code~\citep{ma1986tbcc} with generators $(133_8, 171_8)$, exact minimum distance $d_{\min}(32)=10$, HMAC-SHA256 keyed interleaving, and exact 64-state soft Viterbi decoding ($\sim 0.7$~ms/codeword). When enabled on the global fallback route, an optional motion-timing channel modulates virtual clock increments by $(1 + 0.22 h_t)/f$ across 40 balanced pilot slots, bounding cumulative displacement within $0.44$ frame.
+
+\textbf{Zero Spatial Variance and Spatial-DC Conservation.} On any opaque uniform interior of object $o$ at matched time, the pixel residual $\Delta_{o,t} = \operatorname{clip}(c_{o,t} + q_o d_t) - c_{o,t}$ is spatially constant, yielding exact $\operatorname{Var}_{p\in o}(\Delta_{o,t}(p)) = 0$ and zero edge haloing. Furthermore, any spatial restoration or neural compression operator $A$ that alters clean and marked region means by at most $\epsilon$ satisfies
+\begin{equation}
+  \|\mu_{o'}(A X_t^w) - \mu_{o'}(A X_t) - \Delta_{o,t}\| \le 2\epsilon,
+  \label{eq:dc_bound}
+\end{equation}
+preserving our temporal carrier whenever macroscopic region color error $\epsilon$ stays small relative to $\beta_a$.
+
+\subsection{Balanced Object Modulation and Coverage Routing}
+\label{sec:routing}
+
+Under disjoint unclipped foreground supports covering frame fractions $a_t$ (group $A$, $q_o = +1$) and $b_t$ (group $B$, $q_o = -1$), the frame-mean shift and inter-group differential contrast obey:
+\begin{equation}
+  \overline{\Delta}_t = (a_t - b_t)\, d_t, \qquad \mu_A(\Delta_t) - \mu_B(\Delta_t) = 2 d_t.
+  \label{eq:cancel}
+\end{equation}
+Balancing $a_t \approx b_t$ drives the global frame mean toward zero, making the carrier invisible to global temporal deflickering ($\mathbf{1}g_t^\top$) while keeping dark paints ($\text{luma} < 65$) and full-stage backdrops unmodulated ($q_o = 0$). Even under imperfect area balance, the differential contrast $2d_t$ remains strictly invariant to any spatially constant temporal offset $g_t$.
+
+At render time, HTML/SVG object modulation directly edits element \texttt{fill}, \texttt{stroke}, and \texttt{background-color} paint attributes by object identity (while Manim shifts and immediately restores \texttt{VMobject} RGB paint styles), greedily assigning newly visible objects to balance area. Because ultra-sparse wireframes lack enough pixels to average out compression noise, our \textbf{Foreground Coverage Router} runs two render-time paint probes ($t \in \{0, \lfloor T/2 \rfloor\}$) and activates balanced object modulation at $(\beta_Y, \beta_C) = (1.00, 0.65)$ (motion timing off) whenever $\max_{t}\min\!\big(\frac{a_t+b_t}{0.06}, \frac{\min(a_t,b_t)}{0.025}\big) \ge 1$. Otherwise, it falls back to \textbf{RenderMark-Global} (SVG \texttt{feComponentTransfer} compositor in HTML; RGB buffer shift in Manim) with a brightness-adaptive luminance ramp from $\beta_Y = 0.50$ ($\text{luma} \le 64$) to $1.00$ ($\text{luma} \ge 128$) and $\beta_C = 0.65$ everywhere (above the 8-bit limited-range chroma rounding threshold $\approx 0.57$).
+
+\subsection{Blind Dual-Branch Extraction via Split-Pilot Cross-Fitting}
+\label{sec:extractor}
+
+Without source code, object masks, or routing knowledge, the verifier runs both a global branch (aggregating rail-safe pixels $1.5 < Y < 254.0$, detrending, modulo-$160$ folding, reflection-safe $2\times 2$ chroma hue recovery, and pilot-weighted LLRs) and our blind object branch.
+
+\textbf{2-Fold Split-Pilot Cross-Fitting.} For each candidate phase $\phi \in \{0,\dots,159\}$, the object branch extracts standardized, support-weighted, spatially centered Manchester pilot matrices $X_Y \in \mathbb{R}^{12 \times G}$ and $X_C \in \mathbb{R}^{24 \times G}$ over coarse tile $\times$ RGB-bin flat regions (stride 4 at 720p). Scoring fitted spatial weights on the same pilots would overfit noise; instead, we split pilots into two disjoint folds $i \in \{1, 2\}$ (alternating luma pilots; stratified orthogonal chroma pairs). For $X \in \{X_Y, X_C\}$, let $u_i(\theta)$ denote fold-$i$ pilot signs (zero outside fold $i$, chroma pairs rotated by $\theta$ in the $(C_b, C_r)$ plane):
+\begin{equation}
+  G = X X^\top, \qquad w_i = X^\top u_i(\theta_i),
+\end{equation}
+with energy scale $E = \max(1, \operatorname{mean}_\phi \operatorname{tr} G_\phi)$, $\theta_i = 0$ for luma, and chroma angle $\theta_i$ fitted strictly on training fold $i$ from $a = X^\top u_i(0)$ and $b = X^\top u_i(\pi/2)$:
+\begin{equation}
+  \theta_i = \mathrm{clip}_{[-\pi/3,\pi/3]}\!\big(\tfrac{1}{2}\operatorname{atan2}(2 a^\top b,\, \|a\|^2 - \|b\|^2)\big).
+\end{equation}
+We then evaluate out-of-sample agreement on the disjoint held-out fold $3-i$ using the \emph{same} training angle $\theta_i$:
+\begin{equation}
+  S_X = \frac{1}{2\sqrt{E}}\sum_{i=1}^{2} \frac{u_i(\theta_i)^\top G\, u_{3-i}(\theta_i)}{\sqrt{\|w_i\|^2 + 0.12 E}}.
+  \label{eq:split_pilot}
+\end{equation}
+Phase selection maximizes $S_Y + S_C + 0.20\min(1, r/0.30)S_{\text{motion}}$ across $\phi$. Because $G = XX^\top$ is invariant to any permutation of feature columns $g \in \{1,\dots,G\}$ and static borders yield near-zero temporal variance, split-pilot estimation blindly discovers opposing foreground regions while remaining resilient to static PiP overlays and $180^\circ$ rotations without test-time augmentation. After locking $\phi$, all 36 pilots refit spatial weights; each payload slot subtracts the normalized negative-group mean from the positive-group mean, rejecting any residual common-mode offset before soft TBCC decoding.
+
+\textbf{Bonferroni Fusion.} Each branch ranks its phase peak against $N_b$ deterministic wrong-key pilot banks via $p_b = (1 + \#\{\text{null} \ge \text{obs}\}) / (N_b + 1)$. Without assuming branch independence, RenderMark computes $p_{\text{uni}} = \min(1, 2\min(p_G, p_O))$ and decodes from the lower-$p$ branch (global breaks ties).
+
+\subsection{Decoder-Only 1D Blind Speed Sync and Finite-Rank Calibration}
+\label{sec:sync}
+
+A playback speed ratio $s \neq 1$ rescales the effective packet period to $160/s$, desynchronizing modulo-$160$ folding. \textbf{RenderMark+Sync} operates purely at the decoder on unchanged marked videos: given $M$ observed frames, each candidate $s \in [0.900, 1.120]$ resamples traces to $n = \max(1, \operatorname{round}(Ms))$ source ticks. Using pilots alone, the decoder scans a 45-point coarse grid ($\Delta s = 0.005$), refines the top two distinct lengths ($\Delta s = 0.001$), and decodes TBCC once on the winning $(s^*, \text{branch}^*)$.
+
+\begin{proposition}[Finite-Rank Bonferroni Ceiling]
+\label{prop:ceiling}
+Let $Z = \max_{\ell \le L} -\Phi^{-1}(\operatorname{clip}(2 \min(p_{G,\ell}, p_{O,\ell})))$ over $L$ searched lengths with bank sizes $N_G, N_O$. Whenever the object branch wins ($p_O < p_G$), $r_O \ge 1$ imposes a hard ceiling $Z \le -\Phi^{-1}(2/(N_O+1))$.
+\end{proposition}
+
+When $N_O = 4{,}095 \ll N_G = 32{,}768$, even global rank 8 beats object rank 1 ($8/32{,}769 < 1/4{,}096$), allowing global wrong-key maxima across $L$ lengths to push the empirical p99 cutoff up to $3.2972 = -\Phi^{-1}(2/4{,}096)$---leaving \emph{zero} passing object ranks under strict \texttt{>} verification! Expanding $N_O$ symmetrically to $32{,}768$ lifts the object ceiling to $3.8419$ against the recalibrated cutoff $3.4270$ ($-\Phi^{-1}(10/32{,}769)$, exact rank 5), restoring object ranks $1$--$4$ while preserving $0/30$ clean false positives (accelerated $1.59\times$ via packed-BLAS and $2^{12}$ luma-pattern deduplication; Appendix~\ref{app:sync}).
+
+% =========================================================================
+% 4. EXPERIMENTS
+% =========================================================================
+\section{Experiments}
+\label{sec:exp}
+
+\textbf{Setup and Matched-Payload Protocol.} We evaluate across \textbf{30 code-rendered 720p30 scenes} from two distinct engines: \textbf{16 LLM-generated HTML/SVG/JS shots} from 10 stories in VibeVideoBench (8 GLM, 8 Qwen; $3.0$--$6.0$~s) and \textbf{14 Manim Community (Cairo) scenes} ($7.0$~s, 4 visual buckets). Every method embeds the \emph{exact same 32-bit net payload} per scene onto identical lossless clean RGB masters: RenderMark and RenderMark-Global use Rate-$1/2$ $K=7$ TBCC ($64$ coded symbols); VideoSeal v1.0~\citep{fernandez2024videoseal} and PixelSeal~\citep{soucek2025pixelseal} re-embed 256-bit checkpoints with keyed $8\times$ soft-logit repetition; TrustMark-Q~\citep{bui2025trustmark} uses official 100-bit Q weights with keyed $3\times$ soft-logit repetition ($96$ bits + $4$ zeros); RivaGAN~\citep{zhang2019rivagan} and DWT-DCT-SVD use native 32-bit keyed XOR (Appendix~\ref{app:setup}). A clip counts as \textbf{verified exact} only when all 32 decoded bits match \emph{and} its blind score strictly exceeds the method's empirical 1\% wrong-key p99 cutoff (21,000 wrong-key scores for the 4 core methods; 33,000 for added baselines; 9,000 for blind speed search). Every evaluated method achieves \textbf{$0/30$ clean true-key false positives} on held-out unmarked masters (and $0/269$ for RenderMark in our extended clean audit; Appendix~\ref{app:setup}).
+
+We organize our evaluation around four research questions (fixed-scale decoding in RQ1, RQ2, and RQ4; RenderMark+Sync in RQ3).
+
+\subsection{RQ1: Flat-Region Visual Purity and Redistribution Robustness}
+\label{sec:rq1}
+
+\begin{table}[t!]
+  \centering
+  \caption{\textbf{RQ1: 30-scene matched 32-bit benchmark.} Visual purity (FlatVar over 29 eligible scenes, BG dtLab, PSNR, SSIM, VMAF) and verified exact 32-bit recovery (out of 30; 1\% empirical wrong-key FPR, $0/30$ clean FP).}
+  \label{tab:rq1}
+  \scriptsize
+  \setlength{\tabcolsep}{2.4pt}
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{lcccc}
+    \toprule
+    \textbf{Metric / Attack ($n=30$)} & \textbf{RenderMark} & \textbf{RM-Global} & \textbf{VideoSeal} & \textbf{PixelSeal} \\
+    \midrule
+    \rowcolor{softbg}
+    \textbf{FlatVar Mean ($\text{luma}^2$) $\downarrow$} & \textbf{0.00423} & $0.00425$ & $0.01716$ & $0.04141$ \\
+    FlatVar Exact Zero ($n=29$) $\uparrow$ & \textbf{24/29} & \textbf{24/29} & $0/29$ & $0/29$ \\
+    PSNR (dB) $\uparrow$ / SSIM $\uparrow$ & $47.42$/\textbf{.9973} & $38.68$/.9934 & \textbf{51.55}/.9971 & $50.79$/.9803 \\
+    VMAF $\uparrow$ / BG dtLab $\downarrow$ & $96.03$/0.428 & $93.59$/0.803 & $95.65$/\textbf{0.055} & \textbf{96.88}/0.056 \\
+    \midrule
+    Native RGB Master & $28/30$ & \textbf{30/30} & $27/30$ & \textbf{30/30} \\
+    H.264 CRF28 & $28/30$ & $28/30$ & $19/30$ & \textbf{29/30} \\
+    Crop 10\% + 480p & $27/30$ & \textbf{28/30} & $5/30$ & $25/30$ \\
+    \rowcolor{softbg}
+    \textbf{Crop + 480p + Color} & $25/30$ & \textbf{28/30} & $3/30$ & $23/30$ \\
+    \quad $\hookrightarrow$ \textit{Bright/Warm Flat ($n=14$)} & $12/14$ & \textbf{13/14} & $0/14$ & $9/14$ \\
+    \rowcolor{softbg}
+    \textbf{Global Deflicker} & $18/30$ & $1/30$ & $21/30$ & \textbf{29/30} \\
+    \quad $\hookrightarrow$ \textit{Object-routed ($n=18$)} & \textbf{18/18} & $1/18$ & $13/18$ & \textbf{18/18} \\
+    Deflicker + Crop + 480p & $16/30$ & $1/30$ & $7/30$ & \textbf{25/30} \\
+    Local Temp.\ Smooth & $1/30$ & $0/30$ & $22/30$ & \textbf{29/30} \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+Table~\ref{tab:rq1} and Figure~\ref{fig:purity} demonstrate RenderMark's decisive spatial purity advantage. Across the 29 scenes containing measurable constant-color interiors, RenderMark achieves lower spatial flat-region variance than \emph{both} VideoSeal and PixelSeal on \textbf{28/29 scenes}---and exact \textbf{$0.00000$} variance on \textbf{24/29 scenes} (including all $14/14$ Manim scenes), versus \textbf{$0/29$} for VideoSeal and \textbf{$0/29$} for PixelSeal. Mean FlatVar is $4.1\times$ lower than VideoSeal and $9.8\times$ lower than PixelSeal ($0.00423$ vs.\ $0.01716$ and $0.04141$), while achieving the top SSIM ($0.9973$) and leaving backdrop masks pixel-identical in $14/18$ object-routed scenes. Because RenderMark modulates across time rather than space, neural baselines score lower on temporal metrics ($\text{tLP}$ and $1-\text{VBench-Flicker}$; full 6-metric table in Appendix~\ref{app:setup}).
+
+Under combined redistribution (\textbf{Crop 10\% + 480p + Color}), even $8\times$-ECC VideoSeal collapses to $3/30$ ($0/14$ on bright/warm flat scenes) and PixelSeal drops to $23/30$ ($9/14$), whereas RenderMark verifies $25/30$ ($26/30$ exact; $12/14$ bright/warm) and RenderMark-Global reaches $28/30$ ($13/14$ verified, $14/14$ exact). Under white-box global temporal deflickering, RenderMark-Global fails ($1/30$), while RenderMark verifies a perfect \textbf{$18/18$ ($100.0\%$)} across all object-routed scenes. Strong 5-frame local temporal smoothing remains a clear temporal boundary ($1/30$ vs.\ PixelSeal's $29/30$).
+
+\subsection{RQ2: Causal Value of Render-Time Object Access}
+\label{sec:rq2}
+
+\begin{table}[t!]
+  \centering
+  \caption{\textbf{RQ2: Controlled $2\times 2$ clock $\times$ color-policy ablation (8 shared scenes: 4 HTML + 4 Manim).} Clock-matched quality isolates the color-policy shift from motion timing; deflicker shows unified verified exact recovery.}
+  \label{tab:ablation}
+  \scriptsize
+  \setlength{\tabcolsep}{2.8pt}
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{llcccc}
+    \toprule
+    \textbf{Clock} & \textbf{Color Policy} & \textbf{PSNR (CM)} & \textbf{BG dtLab} & \textbf{$1-$VBench} & \textbf{Deflicker} \\
+    \midrule
+    On  & Global & $47.88$~dB & $0.6388$ & $0.00228$ & $1/8$ \\
+    On  & Object & $54.05$~dB & $0.0311$ & \textbf{0.00057} & $6/8$ \\
+    Off & Global & $47.88$~dB & $0.6384$ & $0.00228$ & $1/8$ \\
+    \rowcolor{softbg}
+    \textbf{Off} & \textbf{Object} & \textbf{54.06~dB} & \textbf{0.0311} & $0.00058$ & \textbf{7/8} \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+To disentangle disabling motion timing from switching to balanced object modulation, Table~\ref{tab:ablation} and Figure~\ref{fig:arch}(b) cross both factors on 8 shared object-routed scenes (evaluated against both nominal and same-clock no-color references; pooled 12,800-draw Unified cutoff $2.2642$). Holding the clock fixed, switching from the brightness-adaptive global policy to balanced object modulation delivers a clean causal gain of \textbf{$+6.18$~dB} clock-matched PSNR ($+5.95$~dB nominal with clock off), cuts background temporal color shift ($\text{BG dtLab}$) by \textbf{$95.1\%$} ($0.6384 \to 0.0311$) and static flicker ($1-\text{VBench-Flicker}$) by \textbf{$74.5\%$}, and lifts global-deflicker verified recovery from \textbf{$1/8$ to $7/8$}.
+
+\subsection{RQ3: Blind Playback-Speed Synchronization}
+\label{sec:rq3}
+
+\begin{table}[t!]
+  \centering
+  \caption{\textbf{RQ3: Decoder-only blind speed sync.} Top: $1.05\times$ playback across all 30 scenes (exact / detected / verified). Bottom: symmetric RenderMark+Sync verified recovery across normal speed, crop+color, deflicker ($n=30$), and three held-out speed ratios on 6 pilot scenes ($0/30$ clean FP).}
+  \label{tab:speed}
+  \scriptsize
+  \setlength{\tabcolsep}{3.0pt}
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{lccc}
+    \toprule
+    \textbf{Decoder on $1.05\times$ ($n=30$)} & \textbf{Exact} & \textbf{Detected} & \textbf{Verified} \\
+    \midrule
+    Fixed-Speed RenderMark & $0/30$ & $0/30$ & $0/30$ (0.0\%) \\
+    RenderMark+Sync ($N_O=4{,}095$) & $27/30$ & $16/30$ & $13/30$ (43.3\%) \\
+    \rowcolor{softbg}
+    \textbf{RenderMark+Sync ($N_O=32{,}768$)} & \textbf{27/30} & \textbf{30/30} & \textbf{27/30 (90.0\%)} \\
+    RenderMark-Global+Sync & \textbf{27/30} & \textbf{30/30} & \textbf{27/30 (90.0\%)} \\
+    \midrule
+    \textbf{Cross-Condition / Held-Out Ratios} & \textbf{Fixed} & \textbf{RM+Sync} & \textbf{Speed MAE} \\
+    \midrule
+    CRF28 ($1.00\times$, $n=30$) & $28/30$ & \textbf{28/30} & $0.00100$ \\
+    Crop+480p+Color ($n=30$) & \textbf{25/30} & $23/30$ & $0.00637$ \\
+    Global Deflicker ($n=30$) & \textbf{18/30} & $17/30$ & $0.02057$ \\
+    Held-out $0.95\times$ / $1.03\times$ / $1.08\times$ ($n=6$) & --- & \textbf{6/6, 6/6, 5/6} & $0.0010$--$0.0045$ \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+Table~\ref{tab:speed} validates Proposition~\ref{prop:ceiling} on unchanged marked videos. Blind 1D search alone restores exact 32-bit decoding on $1.05\times$ from $0/30$ to $27/30$ for both RenderMark and RenderMark-Global; however, under the unequal $4{,}095$-draw object bank, all 14 object-winning clips saturate at $3.2972$ and fail strict verification ($13/30$). Expanding $N_O$ symmetrically to $32{,}768$ unlocks every object-winning clip without altering a single decoded bit, elevating verified exact recovery to \textbf{$27/30$ ($90.0\%$)} with $30/30$ detection and $0/30$ clean false positives.
+
+Crucially for LLM-generated media, performance holds evenly across both code generators and rendering engines: RenderMark+Sync verifies \textbf{$7/8$ GLM} and \textbf{$7/8$ Qwen} HTML videos ($14/16$ HTML overall---$14/14$ on standard-duration shots, missing only two $3$~s ultra-short shots from one story) alongside \textbf{$13/14$ Manim} scenes. Normal-speed CRF28 holds at $28/30$, global deflickering recovers $17/30$, and three held-out speed ratios ($0.95\times, 1.03\times, 1.08\times$ on 6 pilot scenes) achieve \textbf{$6/6$, $6/6$, and $5/6$} verified exact recovery ($100\%$ bit accuracy on all 18 clips; full diagnostics in Appendix~\ref{app:sync}).
+
+\subsection{RQ4: Spatial, Generative, and Geometric Removal Stress Test}
+\label{sec:rq4}
+
+\begin{figure*}[t!]
+  \centering
+  \includegraphics[width=0.88\textwidth,height=0.37\textheight,keepaspectratio]{figures/fig3_killer_matrix_and_speed.pdf}
+  \caption{\textbf{RQ4: 7-method $\times$ 11-attack stress test (6 scenes), speed-sync summary, and per-frame latency.} (a) Verified exact 32-bit recovery across 11 removal attacks ($61/66$ RenderMark, $60/66$ RM-Global vs.\ $2$--$47/66$ pixel baselines). (b) RQ3 blind speed sync ($0/30$ clean FP). (c) Log-scale latency: RenderMark schedule ($0.00072$~ms/frame) vs.\ post-hoc encoders ($17.4$--$904.9$~ms/frame).}
+  \label{fig:killer}
+\end{figure*}
+
+\begin{table}[t!]
+  \centering
+  \caption{\textbf{RQ4: Seven-method stress test summary (6 scenes $\times$ 11 attacks = 66 pairs/method, $0/6$ clean FP).} Verified exact (out of 66), detection/verification (out of 66), post-ECC bit accuracy on Real-ESRGAN and $180^\circ$ rotation, native FlatVar, and per-frame latency ($^*$registered-payload verification; $^\dagger$schedule-only).}
+  \label{tab:rq4}
+  \scriptsize
+  \setlength{\tabcolsep}{2.2pt}
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{lcccccc}
+    \toprule
+    \textbf{Method} & \textbf{Verif.} & \textbf{Det.} & \textbf{ESRGAN} & \textbf{Rot180} & \textbf{FlatVar} & \textbf{ms/f} \\
+    \midrule
+    \rowcolor{softbg}
+    \textbf{RenderMark} & \textbf{61/66} & \textbf{66/66} & \textbf{100.0\%} & \textbf{100.0\%} & $0.0204$ & \textbf{0.0007}$^\dagger$ \\
+    RM-Global & $60/66$ & $65/66$ & \textbf{100.0\%} & \textbf{100.0\%} & $0.0206$ & \textbf{0.0007}$^\dagger$ \\
+    TrustMark-Q & $47/66$ & $49/66$ & $74.0\%$ & $50.5\%$ & $0.1047$ & $60.33$ \\
+    PixelSeal & $44/66$ & $54/66$ & $69.8\%$ & $58.3\%$ & $0.0541$ & $17.36$ \\
+    VideoSeal & $30/66$ & $45/66$ & $63.0\%$ & $69.3\%$ & $0.0253$ & $17.48$ \\
+    DWT-DCT-SVD & $9/66$ & $38/66^*$ & $52.1\%$ & $61.5\%$ & \textbf{0.0033} & $904.86$ \\
+    RivaGAN & $2/66$ & $25/66^*$ & $51.0\%$ & $52.1\%$ & $0.0431$ & $315.84$ \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+To probe resilience beyond standard transcoding, we stress-test all \textbf{7 watermarking methods} across \textbf{11 non-native removal pipelines} on a stratified 6-scene subset (3 HTML, 3 Manim; $504$ cells including native controls + $42$ clean checks; full visual attack frames in Appendix Figure~\ref{fig:attack_frames}). Figure~\ref{fig:killer}(a) and Table~\ref{tab:rq4} reveal a sharp structural divide:
+\begin{itemize}
+  \item \textbf{Spatial Super-Resolution and Neural Compression:} Under Real-ESRGAN washing (downscale $\to$ anime 6B $\times 4$ $\to$ 720p, mean PSNR $30.4$~dB), RenderMark and RenderMark-Global both achieve \textbf{$6/6$ ($100.0\%$ bit accuracy)}, while all five pixel baselines collapse (\textbf{$0/6$} VideoSeal, \textbf{$1/6$} PixelSeal, \textbf{$2/6$} TrustMark-Q, \textbf{$0/6$} DWT/RivaGAN; bit accuracy $51.0\%$--$74.0\%$). Under CompressAI Q3 neural compression, both RenderMark variants again verify \textbf{$6/6$} vs.\ $5/6$ TrustMark-Q, $3/6$ PixelSeal, $2/6$ VideoSeal, and $0/6$ DWT/RivaGAN.
+  \item \textbf{Orientation, Denoising, and PiP Overlays:} Under $180^\circ$ rotation without TTA, both RenderMark variants hold \textbf{$6/6$ ($100.0\%$)}, whereas TrustMark-Q, PixelSeal, DWT, and RivaGAN all fall to \textbf{$0/6$} and VideoSeal to $3/6$. Under spatial-only HQDN3D denoising, RenderMark verifies \textbf{$6/6$} vs.\ $0$--$4/6$ across all pixel baselines. Under PiP overlay (70\% inset + border + logo/subtitle boxes), RenderMark's split-pilot regression ignores the static border and achieves \textbf{$6/6$}---separating object modulation from RenderMark-Global ($3/6$) and beating VideoSeal, TrustMark-Q, DWT, and RivaGAN (all $0/6$; PixelSeal $6/6$).
+  \item \textbf{Quality-Robustness-Compute Pareto Front:} TrustMark-Q's $47/66$ total incurs $5.1\times$ dirtier flat regions than RenderMark ($0.1047$ vs.\ $0.0204$ on this 6-scene mix) and $60.3$~ms/frame neural encoding. RenderMark needs zero GPU encoder weights ($0.00072$~ms/frame packet schedule generation; full protocol details in Appendix~\ref{app:killer}).
+  \item \textbf{Error Analysis ($61/66$ Verified vs.\ $66/66$ Detected):} RenderMark detects $100\%$ ($66/66$) of attacked clips; its five payload misses occur solely on aggressive HEVC CRF30 ($3/6$, trailing TrustMark-Q $6/6$ and PixelSeal $5/6$) and one scene under SD-VAE regeneration ($5/6$ at both $\sigma=0$ and $\sigma=0.10$, vs.\ $6/6$ for RenderMark-Global and TrustMark-Q, $4$--$5/6$ PixelSeal, $3/6$ VideoSeal, $0/6$ DWT/RivaGAN), where the fixed-scale receiver's unequal $4{,}095$-draw object bank lost a tie-break to the global branch while re-running the object branch recovers $32/32$ bits (Appendix~\ref{app:killer}).
+\end{itemize}
+
+% =========================================================================
+% 5. CONCLUSION
+% =========================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+As LLM coding agents turn executable programs into mainstream video outputs, provenance can no longer rely on source tokens that disappear upon rasterization or pixel noise that mars flat vector graphics. \textbf{RenderMark} demonstrates that shifting provenance upstream to the code-to-pixel rendering layer resolves this gap across both HTML/SVG/JS and Manim. By pairing area-balanced anti-phase object modulation with blind 2-fold split-pilot extraction and symmetrically calibrated 1D speed synchronization, a rendering platform can cryptographically bind 32-bit export identities with zero neural training, zero intra-object spatial noise, and strong resilience to modern spatial, geometric, and speed transformations using only the distributed video and secret key.
+
+% =========================================================================
+% MANDATORY LIMITATIONS (OUTSIDE 8-PAGE LIMIT)
+% =========================================================================
+\clearpage
+\section*{Limitations}
+
+While RenderMark establishes the viability of rendering-layer provenance for code-generated videos, six boundaries frame its current scope and guide future work:
+\begin{enumerate}
+  \item \textbf{Strong Local Temporal Smoothing and HEVC.} Because RenderMark carries information across frames ($3.75$--$7.50$~Hz), strong 5-frame local temporal smoothing attenuates the carrier ($1/30$ verified vs.\ PixelSeal's $29/30$), and low-bitrate HEVC CRF30 reduces stress-test exact recovery to $3/6$ ($6/6$ detected). Incorporating lower-frequency temporal redundancy and tighter motion-color fusion is an immediate next step.
+  \item \textbf{Stress-Test Cohort Size and Shared Stories.} Our 7-method $\times$ 11-attack stress test and held-out speed checks span 6 stratified scenes (42 clean checks), and our 30-scene benchmark draws 16 HTML shots from 10 VibeVideoBench stories alongside 14 author-created Manim scripts. Empirical 1\% wrong-key cutoffs reuse keys across attacks and represent single-key in-sample operating points rather than i.i.d.\ multi-key deployment guarantees. Scaling to $60$--$100$ scenes with external Manim corpora and story-disjoint calibration splits will further strengthen external validity.
+  \item \textbf{Dark-Field 8-Bit Quantization Visibility.} Single-author blind checks achieved $19/20$ ($95\%$) indistinguishability across bright, warm, short, and pure-black (\texttt{\#000000}) cohorts, but spotted uniform non-zero dark studio fields (luma $20$--$65$, where a single 8-bit integer step represents $1.54\%$--$5.00\%$ local contrast). Native 10-bit rendering (\texttt{yuv420p10le}, $4\times$ finer step) and an independent multi-observer perceptual study remain important next steps.
+  \item \textbf{Offline CPU Speed-Search Latency.} Warm single-key CPU blind speed search averages $29.64$~s from cached traces ($40.17$~s estimated end-to-end), making current CPU synchronization offline rather than real-time; porting the coarse-to-fine Gram bank to GPU/MPS can close this gap.
+  \item \textbf{Attack Proxy and Cross-Environment Scope.} Our Spectral-LPIPS wash implements a local spectral-magnitude + bilateral proxy (pre-encode AlexNet LPIPS $\le 0.02$) rather than official CUDA UnMarker two-stage optimization; SD-VAE clips ran on a cloud RTX 4090 D (FFmpeg 4.4.2 / x264 core 163 vs.\ local core 165); and RivaGAN/DWT-DCT-SVD lack spare parity bits for key-only blind detection, so their detection counts reflect registered-payload verification.
+  \item \textbf{Timing Accounting.} RenderMark's $0.00072$~ms/frame figure measures packet schedule generation only (excluding rendering, route probing, and paint edits), whereas neural baselines time full post-hoc frame encoding; end-to-end deployment speedups depend on renderer overhead.
+\end{enumerate}
+
+% =========================================================================
+% ETHICS STATEMENT (OUTSIDE 8-PAGE LIMIT)
+% =========================================================================
+\section*{Ethics Statement}
+
+RenderMark verifies \emph{export provenance}---that a distributed video originated from a specific trusted rendering pipeline and export identifier---and does not certify model authorship, human intent, or factual truthfulness of the visualized content. Because per-export 32-bit identifiers can link distributed media to platform accounts, deployments should govern key custody transparently, communicate provenance policies to users, and pair automated detection thresholds with human or secondary cryptographic checks to prevent wrongful attribution under multi-key false positives. All evaluated datasets consist of synthetic or open benchmark animations containing no personal data.
+
+% =========================================================================
+% REFERENCES (OUTSIDE 8-PAGE LIMIT)
+% =========================================================================
+\bibliography{references}
+
+% =========================================================================
+% APPENDIX (OUTSIDE 8-PAGE LIMIT)
+% =========================================================================
+\clearpage
+\appendix
+
+\section{Benchmark Details, Calibration, and Extended Quality Metrics}
+\label{app:setup}
+
+\textbf{Datasets and Routing Breakdown.} The 30-scene benchmark pairs 16 HTML/SVG/JS shots from 10 VibeVideoBench stories (8 GLM, 8 Qwen: Dark $n=4$, Bright-Flat $n=5$, Warm-Complex $n=5$, Ultra-Short $n=2$) with 14 offline Manim Community scenes (Pure-Black $n=3$, Dark-Studio $n=4$, Light-White $n=4$, Rich-Motion $n=3$). The Foreground Coverage Router routes 18 scenes to balanced object modulation ($14/16$ HTML, $4/14$ Manim) and 12 to brightness-adaptive global fallback ($2/16$ HTML, $10/14$ Manim). Among object-routed scenes, $14/18$ leave the raster backdrop mask strictly pixel-identical ($0$ max abs diff), while $4/18$ exhibit $1$--$2$ code values where foreground paint shares the backdrop color or casts composited shadows.
+
+\textbf{Frozen 12-Decimal Thresholds and Extended Clean Audit.} All decisions use strict \texttt{round(score, 12) > threshold} (ties fail). On the 30-scene benchmark (21,000 wrong-key scores each across 7 non-native attacks), frozen p99 cutoffs and clean true-key / wrong-key exceedances are: RenderMark $2.266226809210$ ($208/21{,}000$, $0/30$, $29/3{,}000$), RenderMark-Global $2.305876758946$ ($210/21{,}000$, $0/30$, $20/3{,}000$), VideoSeal 32b-ECC $0.091483921043$ ($210/21{,}000$, $0/30$, $18/3{,}000$), and PixelSeal 32b-ECC $0.086801755073$ ($210/21{,}000$, $0/30$, $23/3{,}000$). In an extended fixed-key clean audit across 269 HTML and Manim clips (115 original VibeVideoBench MP4s + 14 Manim masters + 140 attacked clean Manim clips), RenderMark recorded $0/269$ positives at both $z > 2.33$ and $z > 3.09$ ($\max z = 2.3169$).
+
+\textbf{Additional Visual Metrics (30 Scenes).} Complementing Table~\ref{tab:rq1}: cross-clip mean of per-clip FlatVar medians ($n=29$) is $1.2\times 10^{-5}$ (RenderMark), $0.00000$ (RM-Global), $0.01759$ (VideoSeal), and $0.04172$ (PixelSeal); AlexNet LPIPS~\citep{zhang2018lpips} is $0.00106$, $0.00162$, $0.00050$, $0.00120$; temporal LPIPS ($\text{tLP}$) is $0.00122$, $0.00228$, $0.000062$, $0.000076$; $1-\text{VBench-Flicker}$~\citep{huang2024vbench} ($n=28$) is $0.00148$, $0.00285$, $0.000011$, $0.000014$; Native RGB MAE is $0.5442$, $1.1160$, $0.2502$, $0.4549$.
+
+\textbf{Full 8-Scene $2\times 2$ Ablation Details.} With clock off vs.\ on, disabling motion timing accounts for $+8.34$~dB (Global) and $+12.92$~dB (Object) nominal PSNR ($+2.57$ VMAF). Under the factorial's pooled 12,800-draw Unified cutoff ($2.264248235964$), verified exact / detected counts across (Glob/On, Glob/Off, Obj/On, Obj/Off) are: CRF28 $(8/8, 8/8, 6/8, 7/8)$ with $8/8$ detected in all cells; Crop+480p+Color $(7/8, 8/8, 6/8, 5/8)$ [detect $(7,8,8,6)$]; Global Deflicker $(1/8, 1/8, 6/8, 7/8)$ [detect $(4,5,8,8)$]; Local Temporal Smooth $(0/8, 0/8, 1/8, 1/8)$ [detect $(4,5,5,4)$]. Note that $4/8$ Global scenes use dark-floor $\beta_Y = 0.50$ while Object uses $\beta_Y = 1.00$ on foreground objects only, so the contrast reflects the full color-policy shift.
+
+\section{Blind Speed-Search Calibration, Diagnostics, and Runtime}
+\label{app:sync}
+
+\textbf{Nearest-Tick Resampling and Tie-Breaking.} Candidate speed $s \in [0.900, 1.120]$ maps $M$ observed frames to $n = \max(1, \operatorname{round}(Ms))$ via $t_i = \min(M - 1, \lfloor (2iM + n)/(2n) \rfloor)$. Exact ties in $z_{\text{uni}}$ break deterministically by winning-branch pilot peak, proximity to $n/M$, proximity to $1.0$, and smaller speed ratio. Across 9,000 in-sample wrong-key draws (30 scenes $\times$ 3 attacks: CRF28, $1.05\times$, Crop+Color $\times$ 100 keys), p99 cutoffs are $3.297193345692$ ($73$ ties, $85/9{,}000$ FP) for $N_O=4{,}095$, $3.426980482309$ ($16$ ties, $82/9{,}000$ FP, $28/3{,}000$ clean wrong-key FP) for symmetric $N_O=32{,}768$, and $3.401013048745$ ($12$ ties, $84/9{,}000$ FP) for RM-Global.
+
+\textbf{Diagnostic Breakdown.} (i) Under $1.05\times$ with $N_O=4{,}095$, 14 of 18 object-routed clips won on the object branch and hit the $3.2972$ ceiling while 4 won on global ($3$ verifying); expanding to $32{,}768$ unlocked all 14 object winners ($13 \to 27/30$) with identical decoded hex payloads. (ii) Under Crop+Color ($25/30 \to 23/30$), two clips (\texttt{D0309/shot\_04} and \texttt{W0448/shot\_05}) locked onto slightly offset speeds ($1.006\times, 1.020\times$) and cleared the threshold ($z=3.8419, 3.6683 > 3.4270$) but decoded with payload bit errors. (iii) On Global Deflicker ($17/30$), $9/30$ RenderMark clips are byte-identical to their CRF28 counterparts after zero-mean integer rounding ($9/9$ identical + $8/21$ modified; excluding those 9 from calibration leaves the frozen cutoff unchanged). (iv) On held-out $1.08\times$, \texttt{black\_pythagorean\_proof} decodes all 32 bits (est.\ $1.077\times$) but scores $3.3345 < 3.4270$ and stays conservatively unverified ($24/1{,}800 = 1.33\%$ wrong-key exceedance across held-out speeds).
+
+\textbf{Packed-BLAS Equivalence and Runtime.} Deduplicating the $2^{12} = 4{,}096$ unique $Y$-fold sign rows across $32{,}768$ draws and packing phase matrices cuts single-scale object null evaluation from $940.3$~ms to $589.8$~ms ($1.59\times$), matching frozen reference evaluation to $0.0$ max drift across $294{,}912$ independently audited raw phase maxima (out of $217.6\text{M}$ total evaluations). Warm 1-key CPU search over 6 $1.05\times$ clips averages $29.64$~s cached ($29{,}578.4$~ms search + $57.6$~ms decode) and $40.17$~s estimated end-to-end.
+
+\section{Spatial, Generative, and Geometric Stress Test Protocol}
+\label{app:killer}
+
+\begin{figure*}[t!]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figures/fig2_specialist_attacks_frames.pdf}
+  \caption{\textbf{Decoded frames and 7-method pass/fail scorecards under specialist removal attacks (2 representative scenes).} Real attacked frames and attack PSNRs across Real-ESRGAN, CompressAI Q3, SD-VAE ($\sigma=0.10$), $180^\circ$ rotation, spatial HQDN3D, and PiP overlay, paired with exact full-clip verification outcomes for all 7 methods.}
+  \label{fig:attack_frames}
+\end{figure*}
+
+\textbf{Six Stratified Scenes.} HTML: \texttt{glm\_low/vvb\_W0052/shot\_02}, \texttt{glm\_low/vvb\_D0088/shot\_03}, \texttt{glm\_low/vvb\_D0032/shot\_01}; Manim: \texttt{black\_pythagorean\_proof}, \texttt{light\_static\_architecture}, \texttt{dark\_gradient\_descent} (4 object-routed, 2 global-fallback). Frozen 1\% p99 cutoffs for the three added baselines ($33{,}000$ wrong-key scores each, $0/6$ clean FP): TrustMark-Q $0.243714851249$, RivaGAN $0.391826105108$, DWT-DCT-SVD $0.408418218191$.
+
+\textbf{Attack Implementations and Cloud Provenance.} Except HEVC (\texttt{libx265} fast CRF30), all attacks deliver H.264 medium CRF28 \texttt{yuv420p}. Real-ESRGAN performs area half-sizing $\to$ anime 6B $\times 4$ $\to$ Lanczos 720p (mean attack PSNR $30.37$~dB). CompressAI evaluates the official MSE FactorizedPrior Q3 checkpoint ($34.91$~dB). BM3D runs FFmpeg \texttt{bm3d=sigma=10} ($38.93$~dB, $-0.015$~dB vs.\ CRF28). Spectral-LPIPS Wash applies DFT magnitude attenuation + bilateral filtering with pre-encode AlexNet LPIPS $\le 0.02$ ($35.14$~dB). All 84 SD-VAE clips (\texttt{stabilityai/sd-vae-ft-mse}, posterior mode $\sigma=0$ [$34.06$~dB] and $\sigma=0.10$ [$33.95$~dB]; per-method means $33.66$--$34.31$~dB) ran uniformly on a cloud RTX 4090 D (CUDA fp16, FFmpeg 4.4.2 / x264 core 163 vs.\ local core 165; scene F shares identical RenderMark/RM-Global masters).
+
+\textbf{Failure Diagnostics.} On SD-VAE, RenderMark's sole failure (\texttt{light\_static\_architecture}, object-routed) arises because the fixed-scale receiver's $32{,}768$-draw global branch reached $p_G = 1/32{,}769 < p_O = 1/4{,}096$ and won selection with 14--15/64 channel errors, whereas evaluating the object branch directly on the same MP4 recovers $32/32$ bits with zero errors; we retain the formal $5/6$ count without post-hoc retuning. On HEVC CRF30, all three RenderMark failures (\texttt{D0088/shot\_03}, \texttt{black\_pythagorean\_proof}, \texttt{light\_static\_architecture}) passed detection ($6/6$) but suffered $13$--$18/64$ channel errors at $44.3$--$121.9$~kb/s.
+
+\end{document}

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1280px; height: 720px; overflow: hidden;
+    background: rgb(15, 23, 42);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    color: #e2e8f0;
+  }
+  .layout { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 36px; padding: 52px 64px; height: 100%; }
+  .editor {
+    background: rgb(30, 41, 59);
+    border-radius: 18px;
+    padding: 32px;
+    position: relative;
+    border: 1px solid #334155;
+  }
+  .hdr { font-family: -apple-system, Helvetica, Arial, sans-serif; font-size: 28px; font-weight: 700; margin-bottom: 24px; color: #f8fafc; }
+  .code-line { font-size: 21px; line-height: 46px; position: relative; z-index: 2; padding-left: 16px; }
+  .hl {
+    position: absolute; left: 20px; right: 20px; height: 42px; border-radius: 8px;
+    background: rgba(56, 189, 248, 0.22); border-left: 4px solid #38bdf8;
+    z-index: 1;
+  }
+  .kw { color: #c084fc; }
+  .fn { color: #38bdf8; }
+  .str { color: #34d399; }
+  .num { color: #fbbf24; }
+  .side {
+    background: rgb(23, 33, 52);
+    border-radius: 18px;
+    padding: 32px;
+    border: 1px solid #334155;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .pill { display: inline-block; background: #1d4ed8; color: #fff; padding: 6px 14px; border-radius: 999px; font-size: 16px; font-family: -apple-system, sans-serif; }
+  .box { background: rgb(15, 23, 42); border-radius: 12px; padding: 20px; font-size: 19px; line-height: 1.6; color: #cbd5e1; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="editor">
+    <div class="hdr">Stress Shot C: Dark-Theme Code Walkthrough</div>
+    <div class="hl" id="hl" style="top: 90px;"></div>
+    <div class="code-line"><span class="kw">def</span> <span class="fn">embed_carrier</span>(t_n, key):</div>
+    <div class="code-line">&nbsp;&nbsp;chip = <span class="fn">prng_pair</span>(key, n)</div>
+    <div class="code-line">&nbsp;&nbsp;dt = (<span class="num">1.0</span> + <span class="num">0.22</span> * chip) / fps</div>
+    <div class="code-line">&nbsp;&nbsp;delta_y = <span class="num">2.0</span> * <span class="fn">flat_chip</span>(key, n)</div>
+    <div class="code-line">&nbsp;&nbsp;<span class="kw">return</span> <span class="fn">render</span>(t_n + dt, delta_y)</div>
+    <div class="code-line">&nbsp;&nbsp;<span class="str"># Zero spatial grain on dark surfaces</span></div>
+  </div>
+  <div class="side">
+    <div>
+      <span class="pill">Live Trace</span>
+      <div class="hdr" style="margin-top: 18px;">State Monitor</div>
+    </div>
+    <div class="box" id="trace">Frame: 0<br>Drift: &lt; 0.5 frame<br>Flat Noise: 0.0000</div>
+    <svg viewBox="0 0 360 140" width="360" height="140">
+      <rect x="0" y="0" width="360" height="140" rx="12" fill="rgb(15, 23, 42)"/>
+      <rect id="meter" x="20" y="54" width="120" height="32" rx="8" fill="#38bdf8"/>
+    </svg>
+  </div>
+</div>
+<script>
+  const hl = document.getElementById('hl');
+  const meter = document.getElementById('meter');
+  const trace = document.getElementById('trace');
+  function step(tMs) {
+    const t = tMs / 1000.0;
+    const y = 92 + 115 * (0.5 + 0.5 * Math.sin(t * 1.9));
+    hl.style.top = y.toFixed(1) + 'px';
+    meter.setAttribute('width', (60 + 240 * (0.5 + 0.5 * Math.cos(t * 2.4))).toFixed(1));
+    trace.innerHTML = 't = ' + t.toFixed(2) + 's<br>Drift: &lt; 0.5 frame<br>Flat Noise: 0.0000';
+    requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+</script>
+</body>
+</html>

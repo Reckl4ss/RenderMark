@@ -1,0 +1,6 @@
+# CUDA runtime for cloud_sd_vae_runner.py. FFmpeg must be on PATH.
+numpy
+torch
+diffusers
+safetensors
+accelerate

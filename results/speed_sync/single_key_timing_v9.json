@@ -1,0 +1,125 @@
+{
+  "detector": "1cc16bba5a49df2b323fec40efdcd124d6fc4e69b88cef691f6af7e58eba92d7",
+  "records": [
+    {
+      "scene": "glm_low/vvb_W0052/shot_02",
+      "method": "unified",
+      "single_search_ms": 33364.339415999995,
+      "payload_ms": 357.7621670000042,
+      "cached_total_ms": 33722.101582999996,
+      "decode_ms": 462.71225,
+      "trace_ms": 8862.637999999999,
+      "estimated_total_ms": 43047.451833
+    },
+    {
+      "scene": "glm_low/vvb_W0052/shot_02",
+      "method": "legacy",
+      "single_search_ms": 4355.349208,
+      "payload_ms": 100.5507080000001,
+      "cached_total_ms": 4455.899916,
+      "decode_ms": 465.45512499999995,
+      "trace_ms": 7300.456499999999,
+      "estimated_total_ms": 12221.811541
+    },
+    {
+      "scene": "glm_low/vvb_D0088/shot_03",
+      "method": "unified",
+      "single_search_ms": 27053.366458,
+      "payload_ms": 133.84366699999362,
+      "cached_total_ms": 27187.210124999994,
+      "decode_ms": 478.62399999999997,
+      "trace_ms": 9293.691416,
+      "estimated_total_ms": 36959.525540999995
+    },
+    {
+      "scene": "glm_low/vvb_D0088/shot_03",
+      "method": "legacy",
+      "single_search_ms": 5377.9723749999985,
+      "payload_ms": 112.046792000001,
+      "cached_total_ms": 5490.0191669999995,
+      "decode_ms": 501.215875,
+      "trace_ms": 7492.470708999999,
+      "estimated_total_ms": 13483.705750999998
+    },
+    {
+      "scene": "glm_low/vvb_D0032/shot_01",
+      "method": "unified",
+      "single_search_ms": 32606.406917,
+      "payload_ms": 124.58879100000786,
+      "cached_total_ms": 32730.99570800001,
+      "decode_ms": 477.24450000000115,
+      "trace_ms": 8784.399875,
+      "estimated_total_ms": 41992.640083000006
+    },
+    {
+      "scene": "glm_low/vvb_D0032/shot_01",
+      "method": "legacy",
+      "single_search_ms": 5148.475707999993,
+      "payload_ms": 123.90125000000296,
+      "cached_total_ms": 5272.376957999995,
+      "decode_ms": 387.68974999999983,
+      "trace_ms": 7265.752042000001,
+      "estimated_total_ms": 12925.818749999995
+    },
+    {
+      "scene": "black_pythagorean_proof",
+      "method": "unified",
+      "single_search_ms": 28840.386792000005,
+      "payload_ms": 85.52837499999555,
+      "cached_total_ms": 28925.915167,
+      "decode_ms": 490.6689999999987,
+      "trace_ms": 9239.777957999999,
+      "estimated_total_ms": 38656.362125
+    },
+    {
+      "scene": "black_pythagorean_proof",
+      "method": "legacy",
+      "single_search_ms": 6337.176542000008,
+      "payload_ms": 180.3939999999784,
+      "cached_total_ms": 6517.570541999987,
+      "decode_ms": 616.0685829999987,
+      "trace_ms": 7347.891458000001,
+      "estimated_total_ms": 14481.530582999985
+    },
+    {
+      "scene": "light_static_architecture",
+      "method": "unified",
+      "single_search_ms": 21493.864624999987,
+      "payload_ms": 27.2007080000094,
+      "cached_total_ms": 21521.065332999995,
+      "decode_ms": 650.2907090000001,
+      "trace_ms": 9366.250208,
+      "estimated_total_ms": 31537.606249999997
+    },
+    {
+      "scene": "light_static_architecture",
+      "method": "legacy",
+      "single_search_ms": 3189.3535420000208,
+      "payload_ms": 68.39204199999926,
+      "cached_total_ms": 3257.74558400002,
+      "decode_ms": 555.7734589999974,
+      "trace_ms": 7602.672958000003,
+      "estimated_total_ms": 11416.19200100002
+    },
+    {
+      "scene": "dark_gradient_descent",
+      "method": "unified",
+      "single_search_ms": 34421.023875000006,
+      "payload_ms": 146.93379199999868,
+      "cached_total_ms": 34567.957667,
+      "decode_ms": 488.33891600000004,
+      "trace_ms": 14581.657791999998,
+      "estimated_total_ms": 49637.954375
+    },
+    {
+      "scene": "dark_gradient_descent",
+      "method": "legacy",
+      "single_search_ms": 6513.059416999994,
+      "payload_ms": 166.6288330000043,
+      "cached_total_ms": 6679.688249999998,
+      "decode_ms": 488.33891600000004,
+      "trace_ms": 14581.657791999998,
+      "estimated_total_ms": 21749.684957999998
+    }
+  ]
+}

@@ -1,0 +1,258 @@
+{
+  "files": [
+    {
+      "name": "diffusers-0.30.3-py3-none-any.whl",
+      "path": "ckpts_v9/diffusers-0.30.3-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/d1/1c/2ad4e336fe8d83865810f32717a6b38ece3e90c2acc441cfadb5ce950eda/diffusers-0.30.3-py3-none-any.whl",
+      "sha256": "1b70209e4d2c61223b96a7e13bc4d70869c8b0b68f54a35ce3a67fcf813edeee",
+      "bytes": 2658350,
+      "MB": 2.65835,
+      "kind": "package",
+      "package": "diffusers",
+      "version": "0.30.3",
+      "installed": "0.30.3"
+    },
+    {
+      "name": "importlib_metadata-8.7.0-py3-none-any.whl",
+      "path": "ckpts_v9/importlib_metadata-8.7.0-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/20/b0/36bd937216ec521246249be3bf9855081de4c5e06a0c9b4219dbeda50373/importlib_metadata-8.7.0-py3-none-any.whl",
+      "sha256": "e5dd1551894c77868a30651cef00984d50e1002d06942a7101d34870c5f02afd",
+      "bytes": 27656,
+      "MB": 0.027656,
+      "kind": "package",
+      "package": "importlib-metadata",
+      "version": "8.7.0",
+      "installed": "8.7.0"
+    },
+    {
+      "name": "zipp-3.23.0-py3-none-any.whl",
+      "path": "ckpts_v9/zipp-3.23.0-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/2e/54/647ade08bf0db230bfea292f893923872fd20be6ac6f53b2b936ba839d75/zipp-3.23.0-py3-none-any.whl",
+      "sha256": "071652d6115ed432f5ce1d34c336c0adfd6a884660d1e9712a256d3d3bd4b14e",
+      "bytes": 10276,
+      "MB": 0.010276,
+      "kind": "package",
+      "package": "zipp",
+      "version": "3.23.0",
+      "installed": "3.23.0"
+    },
+    {
+      "name": "invisible_watermark-0.2.0-py3-none-any.whl",
+      "path": "ckpts_v9/invisible_watermark-0.2.0-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/2b/57/18b5a914f6d7994dd349252873169e946dc824328e9a37fd15ed836deedc/invisible_watermark-0.2.0-py3-none-any.whl",
+      "sha256": "644311beed9cfe4a9a5a4a46c740f47800cef184fe2e1297f3f4542e2d992f8b",
+      "bytes": 1633253,
+      "MB": 1.633253,
+      "kind": "package",
+      "package": "invisible-watermark",
+      "version": "0.2.0",
+      "installed": "0.2.0"
+    },
+    {
+      "name": "onnxruntime-1.19.2-cp39-cp39-macosx_11_0_universal2.whl",
+      "path": "ckpts_v9/onnxruntime-1.19.2-cp39-cp39-macosx_11_0_universal2.whl",
+      "url": "https://files.pythonhosted.org/packages/52/33/52f81d9a10a027e77f139bab93213702002785c41d6ca254b90d83d7c525/onnxruntime-1.19.2-cp39-cp39-macosx_11_0_universal2.whl",
+      "sha256": "006c8d326835c017a9e9f74c9c77ebb570a71174a1e89fe078b29a557d9c3848",
+      "bytes": 16776457,
+      "MB": 16.776457,
+      "kind": "package",
+      "package": "onnxruntime",
+      "version": "1.19.2",
+      "installed": "1.19.2"
+    },
+    {
+      "name": "protobuf-5.29.5-py3-none-any.whl",
+      "path": "ckpts_v9/protobuf-5.29.5-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/7e/cc/7e77861000a0691aeea8f4566e5d3aa716f2b1dece4a24439437e41d3d25/protobuf-5.29.5-py3-none-any.whl",
+      "sha256": "6cf42630262c59b2d8de33954443d94b746c952b01434fc58a417fdbd2e84bd5",
+      "bytes": 172823,
+      "MB": 0.172823,
+      "kind": "package",
+      "package": "protobuf",
+      "version": "5.29.5",
+      "installed": "5.29.5"
+    },
+    {
+      "name": "coloredlogs-15.0.1-py2.py3-none-any.whl",
+      "path": "ckpts_v9/coloredlogs-15.0.1-py2.py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/a7/06/3d6badcf13db419e25b07041d9c7b4a2c331d3f4e7134445ec5df57714cd/coloredlogs-15.0.1-py2.py3-none-any.whl",
+      "sha256": "612ee75c546f53e92e70049c9dbfcc18c935a2b9a53b66085ce9ef6a6e5c0934",
+      "bytes": 46018,
+      "MB": 0.046018,
+      "kind": "package",
+      "package": "coloredlogs",
+      "version": "15.0.1",
+      "installed": "15.0.1"
+    },
+    {
+      "name": "humanfriendly-10.0-py2.py3-none-any.whl",
+      "path": "ckpts_v9/humanfriendly-10.0-py2.py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/f0/0f/310fb31e39e2d734ccaa2c0fb981ee41f7bd5056ce9bc29b2248bd569169/humanfriendly-10.0-py2.py3-none-any.whl",
+      "sha256": "1697e1a8a8f550fd43c2865cd84542fc175a61dcb779b6fee18cf6b6ccba1477",
+      "bytes": 86794,
+      "MB": 0.086794,
+      "kind": "package",
+      "package": "humanfriendly",
+      "version": "10.0",
+      "installed": "10.0"
+    },
+    {
+      "name": "flatbuffers-24.12.23-py2.py3-none-any.whl",
+      "path": "ckpts_v9/flatbuffers-24.12.23-py2.py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/fb/b4/31c461eef98b96b8ab736d97274548eaf2b2e349bf09e4de3902f7d53084/flatbuffers-24.12.23-py2.py3-none-any.whl",
+      "sha256": "c418e0d48890f4142b92fd3e343e73a48f194e1f80075ddcc5793779b3585444",
+      "bytes": 30962,
+      "MB": 0.030962,
+      "kind": "package",
+      "package": "flatbuffers",
+      "version": "24.12.23",
+      "installed": "24.12.23"
+    },
+    {
+      "name": "compressai-1.2.8-cp39-cp39-macosx_10_14_universal2.whl",
+      "path": "ckpts_v9/compressai-1.2.8-cp39-cp39-macosx_10_14_universal2.whl",
+      "url": "https://files.pythonhosted.org/packages/89/2b/523a106e54db068482b126f399c54a8f5c79b2617aa321244be3852ff757/compressai-1.2.8-cp39-cp39-macosx_10_14_universal2.whl",
+      "sha256": "c208f3d970a806b9187c0632e734dbd1aea7f50f6b144e7dd331fbb932b4b4d7",
+      "bytes": 539011,
+      "MB": 0.539011,
+      "kind": "package",
+      "package": "compressai",
+      "version": "1.2.8",
+      "installed": "1.2.8"
+    },
+    {
+      "name": "trustmark-0.9.2.tar.gz",
+      "path": "ckpts_v9/trustmark-0.9.2.tar.gz",
+      "url": "https://files.pythonhosted.org/packages/53/41/32e84596af94e8696c55060d55eb9eed9d99722a673d12212a1c0c4ef1d2/trustmark-0.9.2.tar.gz",
+      "sha256": "bcaa3bc38ead1c0558df81932672f34e306efaed31389da57dbed100e236b28a",
+      "bytes": 63780,
+      "MB": 0.06378,
+      "kind": "package",
+      "package": "trustmark",
+      "version": "0.9.2",
+      "installed": "0.9.2"
+    },
+    {
+      "name": "wheel-0.45.1-py3-none-any.whl",
+      "path": "ckpts_v9/wheel-0.45.1-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/0b/2c/87f3254fd8ffd29e4c02732eee68a83a1d3c346ae39bc6822dcbcb697f2b/wheel-0.45.1-py3-none-any.whl",
+      "sha256": "708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248",
+      "bytes": 72494,
+      "MB": 0.072494,
+      "kind": "package",
+      "package": "wheel",
+      "version": "0.45.1",
+      "installed": "0.45.1"
+    },
+    {
+      "name": "config.json",
+      "path": "ckpts_v9/config.json",
+      "url": "https://huggingface.co/stabilityai/sd-vae-ft-mse/resolve/main/config.json",
+      "sha256": "92d3dfb746fca211a2c9e019e285f8597412211728dce3c5bcf4eda0f2d62e7e",
+      "bytes": 547,
+      "MB": 0.000547,
+      "kind": "config"
+    },
+    {
+      "name": "diffusion_pytorch_model.safetensors",
+      "path": "ckpts_v9/diffusion_pytorch_model.safetensors",
+      "url": "https://huggingface.co/stabilityai/sd-vae-ft-mse/resolve/main/diffusion_pytorch_model.safetensors",
+      "sha256": "a1d993488569e928462932c8c38a0760b874d166399b14414135bd9c42df5815",
+      "bytes": 334643276,
+      "MB": 334.643276,
+      "kind": "weight"
+    },
+    {
+      "name": "RealESRGAN_x4plus_anime_6B.pth",
+      "path": "ckpts_v9/RealESRGAN_x4plus_anime_6B.pth",
+      "url": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.2.4/RealESRGAN_x4plus_anime_6B.pth",
+      "sha256": "f872d837d3c90ed2e05227bed711af5671a6fd1c9f7d7e91c911a61f155e99da",
+      "bytes": 17938799,
+      "MB": 17.938799,
+      "kind": "weight"
+    },
+    {
+      "name": "trustmark_Q.yaml",
+      "path": "ckpts_v9/trustmark_Q.yaml",
+      "url": "https://cai-watermark.adobe.net/watermarking/trustmark-models/trustmark_Q.yaml",
+      "sha256": "43f37103f92efa8bd6b1c5902bb537cc12a981dc699fca19d9bb7de8c62d03d9",
+      "bytes": 2009,
+      "MB": 0.002009,
+      "kind": "config"
+    },
+    {
+      "name": "encoder_Q.ckpt",
+      "path": "ckpts_v9/encoder_Q.ckpt",
+      "url": "https://cai-watermark.adobe.net/watermarking/trustmark-models/encoder_Q.ckpt",
+      "sha256": "dc382c3f6b4fd568b27d6fbb763d6ffc2d2587126d84afe9d5ee95b4c5d99826",
+      "bytes": 17302074,
+      "MB": 17.302074,
+      "kind": "weight"
+    },
+    {
+      "name": "decoder_Q.ckpt",
+      "path": "ckpts_v9/decoder_Q.ckpt",
+      "url": "https://cai-watermark.adobe.net/watermarking/trustmark-models/decoder_Q.ckpt",
+      "sha256": "e3d9cea5406a26590735719f8f15cb10802b11852ae69047eaf4cf17214df781",
+      "bytes": 47652460,
+      "MB": 47.65246,
+      "kind": "weight"
+    },
+    {
+      "name": "bmshj2018-factorized-prior-3-5c6f152b.pth.tar",
+      "path": "ckpts_v9/bmshj2018-factorized-prior-3-5c6f152b.pth.tar",
+      "url": "https://compressai.s3.amazonaws.com/models/v1/bmshj2018-factorized-prior-3-5c6f152b.pth.tar",
+      "sha256": "5c6f152b2597de5e0f9143e8173d8c0529310aec523d07e9e9ced96825621d82",
+      "bytes": 12114211,
+      "MB": 12.114211,
+      "kind": "weight"
+    },
+    {
+      "name": "onnx-1.17.0-cp39-cp39-macosx_12_0_universal2.whl",
+      "path": "ckpts_v9/onnx-1.17.0-cp39-cp39-macosx_12_0_universal2.whl",
+      "url": "https://files.pythonhosted.org/packages/49/e1/c5301ff2afa4c473d32a4e9f1bed5c589cfc4947c79002a00183f4cc0fa1/onnx-1.17.0-cp39-cp39-macosx_12_0_universal2.whl",
+      "sha256": "67e1c59034d89fff43b5301b6178222e54156eadd6ab4cd78ddc34b2f6274a66",
+      "bytes": 16645989,
+      "MB": 16.645989,
+      "kind": "package",
+      "package": "onnx",
+      "version": "1.17.0",
+      "installed": "1.17.0"
+    }
+  ],
+  "total_bytes": 468417239,
+  "total_MB": 468.417239,
+  "checkpoint_bytes": 429650820,
+  "budget_bytes": 550000000,
+  "python": "3.9.6 (default, Apr 30 2025, 02:07:17) \n[Clang 17.0.0 (clang-1700.0.13.5)]",
+  "note": "Decimal MB. Counts archives once, including bundled RivaGAN models. No HTTP metadata or decompressed duplicates.",
+  "bundled_onnx": [
+    {
+      "path": ".venv_gpu/lib/python3.9/site-packages/imwatermark/rivagan_decoder.onnx",
+      "name": "rivagan_decoder.onnx",
+      "bytes": 1088816,
+      "MB": 1.088816,
+      "sha256": "6b006690cf352fa50a91a0b6d6241dbcded0a9957969e2c0665cf9a7011b3880",
+      "source": "inside invisible_watermark-0.2.0-py3-none-any.whl, counted in package"
+    },
+    {
+      "path": ".venv_gpu/lib/python3.9/site-packages/imwatermark/rivagan_encoder.onnx",
+      "name": "rivagan_encoder.onnx",
+      "bytes": 657164,
+      "MB": 0.657164,
+      "sha256": "66bc7814fadac7d686105c8ab26c6cf2cc8e40deb83e67bb6ef5b9de9b8ece0d",
+      "source": "inside invisible_watermark-0.2.0-py3-none-any.whl, counted in package"
+    }
+  ],
+  "weights_with_bundled_bytes": 431396800,
+  "runtime": {
+    "torch": "2.8.0",
+    "torchvision": "0.23.0",
+    "numpy": "2.0.2",
+    "scipy": "1.13.1",
+    "lpips": "0.1.4",
+    "opencv-python-headless": "5.1.0.95",
+    "PyWavelets": "1.6.0"
+  },
+  "loading": "Selected inference dependencies only. TrustMark U-Net and ResNet modules loaded directly. OpenCV headless. CompressAI image-only evaluation reimplemented without torch_geometric. No third-party training stack installed."
+}

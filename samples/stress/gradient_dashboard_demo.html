@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1280px; height: 720px; overflow: hidden;
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #312e81 100%);
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    color: #f8fafc;
+  }
+  .wrap { padding: 56px 72px; height: 100%; display: flex; flex-direction: column; gap: 32px; }
+  .title { font-size: 40px; font-weight: 800; letter-spacing: -0.02em; }
+  .sub { font-size: 20px; color: #94a3b8; margin-top: 6px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; flex: 1; }
+  .card {
+    background: rgba(30, 41, 59, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 20px;
+    padding: 28px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .metric { font-size: 54px; font-weight: 800; color: #38bdf8; }
+  .bar-bg { height: 16px; border-radius: 8px; background: rgba(148, 163, 184, 0.22); overflow: hidden; }
+  .bar-fg { height: 100%; border-radius: 8px; background: linear-gradient(90deg, #38bdf8, #818cf8); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <div class="title">Stress Shot A: Gradient Background &amp; Glass Cards</div>
+    <div class="sub">Tests Ch2 coverage when root background uses CSS linear-gradient</div>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <div>Throughput</div>
+      <div class="metric" id="m1">84.2%</div>
+      <div class="bar-bg"><div class="bar-fg" id="b1" style="width:72%"></div></div>
+    </div>
+    <div class="card">
+      <div>Latency</div>
+      <div class="metric" id="m2">18.4ms</div>
+      <div class="bar-bg"><div class="bar-fg" id="b2" style="width:55%"></div></div>
+    </div>
+    <div class="card">
+      <div>Reliability</div>
+      <div class="metric" id="m3">99.9%</div>
+      <div class="bar-bg"><div class="bar-fg" id="b3" style="width:88%"></div></div>
+    </div>
+  </div>
+</div>
+<script>
+  const b1 = document.getElementById('b1');
+  const b2 = document.getElementById('b2');
+  const b3 = document.getElementById('b3');
+  function tick(tMs) {
+    const t = tMs / 1000.0;
+    b1.style.width = (55 + 30 * (0.5 + 0.5 * Math.sin(t * 2.2))).toFixed(2) + '%';
+    b2.style.width = (40 + 35 * (0.5 + 0.5 * Math.cos(t * 1.8))).toFixed(2) + '%';
+    b3.style.width = (70 + 22 * (0.5 + 0.5 * Math.sin(t * 2.7 + 1.0))).toFixed(2) + '%';
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+</script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+{
+  "detector": "aa00119a5a41a5a7e0862d15c0da3cf855784e30bc784c2480125db664f7106a",
+  "runs": [
+    {
+      "scene": "glm_low/vvb_W0052/shot_02",
+      "raw_peak_delta": 0.0,
+      "frozen_null_ms": 778.740709,
+      "packed_null_ms": 485.3595410000002,
+      "max_abs_error": 0.0,
+      "distinct_lengths": 36,
+      "search_ms": 30809.997166999998,
+      "payload_ms": 214.65291700000222,
+      "cached_ms": 31024.650084,
+      "estimated_total_ms": 40350.000334,
+      "decode_ms": 462.71225,
+      "trace_ms": 8862.637999999999
+    },
+    {
+      "scene": "glm_low/vvb_D0088/shot_03",
+      "raw_peak_delta": 0.0,
+      "frozen_null_ms": 1317.940875000005,
+      "packed_null_ms": 861.6293749999998,
+      "max_abs_error": 0.0,
+      "distinct_lengths": 39,
+      "search_ms": 33868.822083,
+      "payload_ms": 23.305667000002472,
+      "cached_ms": 33892.12775,
+      "estimated_total_ms": 43664.443166,
+      "decode_ms": 478.62399999999997,
+      "trace_ms": 9293.691416
+    },
+    {
+      "scene": "glm_low/vvb_D0032/shot_01",
+      "raw_peak_delta": 1.4210854715202004e-14,
+      "frozen_null_ms": 737.3990000000106,
+      "packed_null_ms": 406.4269160000009,
+      "max_abs_error": 0.0,
+      "distinct_lengths": 39,
+      "search_ms": 31076.130082999996,
+      "payload_ms": 29.99733400000082,
+      "cached_ms": 31106.127416999996,
+      "estimated_total_ms": 40367.771792,
+      "decode_ms": 477.24450000000115,
+      "trace_ms": 8784.399875
+    },
+    {
+      "scene": "black_pythagorean_proof",
+      "raw_peak_delta": 0.0,
+      "frozen_null_ms": 1085.5654159999945,
+      "packed_null_ms": 668.0478749999992,
+      "max_abs_error": 0.0,
+      "distinct_lengths": 45,
+      "search_ms": 32247.54495799999,
+      "payload_ms": 35.11375000002204,
+      "cached_ms": 32282.658708000014,
+      "estimated_total_ms": 42013.10566600001,
+      "decode_ms": 490.6689999999987,
+      "trace_ms": 9239.777957999999
+    },
+    {
+      "scene": "light_static_architecture",
+      "raw_peak_delta": 0.0,
+      "frozen_null_ms": 946.5256249999925,
+      "packed_null_ms": 631.9807909999895,
+      "max_abs_error": 0.0,
+      "distinct_lengths": 45,
+      "search_ms": 24775.847374999983,
+      "payload_ms": 11.217874999999822,
+      "cached_ms": 24787.065249999985,
+      "estimated_total_ms": 34803.60616699998,
+      "decode_ms": 650.2907090000001,
+      "trace_ms": 9366.250208
+    },
+    {
+      "scene": "dark_gradient_descent",
+      "raw_peak_delta": 0.0,
+      "frozen_null_ms": 775.7798330000014,
+      "packed_null_ms": 485.51354200000674,
+      "max_abs_error": 0.0,
+      "distinct_lengths": 45,
+      "search_ms": 24692.198290999982,
+      "payload_ms": 31.29270900001302,
+      "cached_ms": 24723.490999999995,
+      "estimated_total_ms": 39793.48770799999,
+      "decode_ms": 488.33891600000004,
+      "trace_ms": 14581.657791999998
+    }
+  ]
+}

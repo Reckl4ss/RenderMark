@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1280px; height: 720px; overflow: hidden;
+    background: rgb(20, 26, 36);
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  }
+  svg { width: 1280px; height: 720px; display: block; }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 1280 720">
+  <rect x="0" y="0" width="1280" height="720" fill="rgb(20, 26, 36)"/>
+  <text x="90" y="96" fill="#F1F5F9" font-size="36" font-weight="700">Mixed Explainer: Animated Bar Chart + Pointer</text>
+  <text x="90" y="136" fill="#94A3B8" font-size="20">Typical VibeVideoBench / 3Blue1Brown style: flat backdrop + animated bars</text>
+
+  <!-- Axes -->
+  <line x1="120" y1="580" x2="1160" y2="580" stroke="#64748B" stroke-width="3"/>
+  <line x1="120" y1="210" x2="120" y2="580" stroke="#64748B" stroke-width="3"/>
+
+  <!-- 5 growing bars -->
+  <rect id="b0" x="190" y="580" width="120" height="0" rx="10" fill="#38BDF8"/>
+  <rect id="b1" x="380" y="580" width="120" height="0" rx="10" fill="#818CF8"/>
+  <rect id="b2" x="570" y="580" width="120" height="0" rx="10" fill="#34D399"/>
+  <rect id="b3" x="760" y="580" width="120" height="0" rx="10" fill="#FB923C"/>
+  <rect id="b4" x="950" y="580" width="120" height="0" rx="10" fill="#F472B6"/>
+
+  <!-- Smoothly sweeping indicator dot -->
+  <circle id="dot" cx="190" cy="240" r="18" fill="#FACC15"/>
+</svg>
+<script>
+  const targets = [240, 310, 190, 340, 280];
+  const bars = [0, 1, 2, 3, 4].map(i => document.getElementById('b' + i));
+  const dot = document.getElementById('dot');
+
+  function easeOutCubic(x) {
+    const c = Math.max(0, Math.min(1, x));
+    return 1 - Math.pow(1 - c, 3);
+  }
+
+  function animate(tMs) {
+    const t = tMs / 1000.0;
+    bars.forEach((b, i) => {
+      const p = easeOutCubic((t - i * 0.35) / 2.2);
+      const pulse = 18 * Math.sin(t * 2.0 + i);
+      const h = Math.max(8, targets[i] * p + (p > 0.3 ? pulse : 0));
+      b.setAttribute('y', (580 - h).toFixed(2));
+      b.setAttribute('height', h.toFixed(2));
+    });
+    const dx = 180 + 880 * (0.5 - 0.5 * Math.cos(t * 1.25));
+    const dy = 240 + 45 * Math.sin(t * 2.4);
+    dot.setAttribute('cx', dx.toFixed(2));
+    dot.setAttribute('cy', dy.toFixed(2));
+    requestAnimationFrame(animate);
+  }
+  requestAnimationFrame(animate);
+</script>
+</body>
+</html>

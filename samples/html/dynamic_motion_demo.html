@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1280px; height: 720px; overflow: hidden;
+    background: rgb(24, 30, 44);
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  }
+  svg { width: 1280px; height: 720px; display: block; }
+</style>
+</head>
+<body>
+<svg id="scene" viewBox="0 0 1280 720">
+  <rect id="bg" x="0" y="0" width="1280" height="720" fill="rgb(24, 30, 44)"/>
+  <!-- Subtle flat stage card -->
+  <rect x="80" y="100" width="1120" height="520" rx="28" fill="rgb(36, 45, 64)"/>
+  <text x="120" y="168" fill="#E8EEF8" font-size="34" font-weight="700">Dynamic Vector Motion Shot (Demo)</text>
+  <text x="120" y="206" fill="#90A4C4" font-size="20">Smooth SVG trajectories &amp; flat geometric shapes</text>
+
+  <!-- Track line -->
+  <line x1="140" y1="420" x2="1140" y2="420" stroke="#4D6082" stroke-width="4" stroke-dasharray="10 10"/>
+
+  <!-- Moving animated character/orb group -->
+  <g id="runner">
+    <circle cx="0" cy="0" r="46" fill="#4F8CFF"/>
+    <circle cx="-14" cy="-10" r="7" fill="#FFFFFF"/>
+    <circle cx="14" cy="-10" r="7" fill="#FFFFFF"/>
+    <path d="M -16 14 Q 0 28 16 14" stroke="#FFFFFF" stroke-width="5" fill="none" stroke-linecap="round"/>
+  </g>
+
+  <!-- Orbiting floating badges -->
+  <rect id="card1" x="0" y="0" width="130" height="74" rx="16" fill="#FF7B54"/>
+  <rect id="card2" x="0" y="0" width="130" height="74" rx="16" fill="#34D399"/>
+  <polygon id="tri" points="0,-38 34,26 -34,26" fill="#FBBF24"/>
+</svg>
+<script>
+  const runner = document.getElementById('runner');
+  const card1 = document.getElementById('card1');
+  const card2 = document.getElementById('card2');
+  const tri = document.getElementById('tri');
+
+  function animate(tMs) {
+    const t = tMs / 1000.0;
+    const rx = 180 + (920 * ((t / 5.0) % 1.0));
+    const ry = 420 - 85 * Math.abs(Math.sin(t * 2.2));
+    runner.setAttribute('transform', `translate(${rx.toFixed(2)}, ${ry.toFixed(2)}) rotate(${(Math.sin(t * 3) * 14).toFixed(2)})`);
+
+    const c1x = 220 + 180 * Math.cos(t * 1.4);
+    const c1y = 270 + 36 * Math.sin(t * 2.1);
+    card1.setAttribute('transform', `translate(${c1x.toFixed(2)}, ${c1y.toFixed(2)})`);
+
+    const c2x = 840 + 160 * Math.sin(t * 1.6);
+    const c2y = 260 + 44 * Math.cos(t * 1.9);
+    card2.setAttribute('transform', `translate(${c2x.toFixed(2)}, ${c2y.toFixed(2)})`);
+
+    const tx = 640 + 260 * Math.cos(t * 1.1 + 1.0);
+    const ty = 520 + 28 * Math.sin(t * 2.5);
+    tri.setAttribute('transform', `translate(${tx.toFixed(2)}, ${ty.toFixed(2)}) rotate(${(t * 75).toFixed(2)})`);
+
+    requestAnimationFrame(animate);
+  }
+  requestAnimationFrame(animate);
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+{
+  "master": {
+    "path": "outputs_v7_full/shots/glm_low__vvb_W0052__shot_02/unified_master.mp4",
+    "sha256": "15962b7a29bea19c9a3d9eb6bb2f1dd18a452e7f80ab93eb8a9d1c9eb4d94ccb"
+  },
+  "input": {
+    "path": "outputs_v9_killer/shots/glm_low__vvb_W0052__shot_02/unified/bm3d_crf28.mp4",
+    "sha256": "7fa5562f1b4db62aef5e8b1686470a32c9163e7cd9335996fc23ddac6851a0d9"
+  },
+  "argv": [
+    "ffmpeg",
+    "-nostdin",
+    "-v",
+    "error",
+    "-y",
+    "-filter_threads",
+    "3",
+    "-threads",
+    "2",
+    "-i",
+    "outputs_v7_full/shots/glm_low__vvb_W0052__shot_02/unified_master.mp4",
+    "-an",
+    "-vf",
+    "format=yuv444p,bm3d=sigma=10:block=8:bstep=8:group=4:range=5:mstep=2:planes=7",
+    "-c:v",
+    "libx264",
+    "-preset",
+    "medium",
+    "-crf",
+    "28",
+    "-pix_fmt",
+    "yuv420p",
+    "-threads",
+    "3",
+    "outputs_v9_killer/shots/glm_low__vvb_W0052__shot_02/unified/bm3d_crf28.pending.mp4"
+  ],
+  "parameters": null,
+  "encode_seconds": 19.119454792,
+  "video": {
+    "codec_name": "h264",
+    "codec_tag_string": "avc1",
+    "width": 1280,
+    "height": 720,
+    "pix_fmt": "yuv420p",
+    "avg_frame_rate": "30/1",
+    "duration": "5.500000",
+    "bit_rate": 432145,
+    "nb_frames": 165,
+    "bytes": 299891
+  },
+  "psnr_db": 35.34858139424149,
+  "frames": 165,
+  "filter": "bm3d=sigma=10:block=8:bstep=8:group=4:range=5:mstep=2:planes=7"
+}

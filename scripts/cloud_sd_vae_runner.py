@@ -1,6 +1,6 @@
 """Regenerate benchmark clips with SD-VAE on CUDA.
 
-Mirrors `stage9_attacks_v9.py::VAE` and `run_stage9_killer_v9.py::attack_batch('vae')`
+Mirrors `stress_attacks_v9.py::VAE` and `run_stress_killer_v9.py::attack_batch('vae')`
 on an NVIDIA GPU (RTX 4090 D) so all 6 scenes x 7 methods use one uniform CUDA pipeline.
 """
 import hashlib

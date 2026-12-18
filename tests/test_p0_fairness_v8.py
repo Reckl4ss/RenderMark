@@ -1,8 +1,14 @@
 """Protocol tests for the Stage 8B matched payload and factorial design."""
 
 from dataclasses import replace
+from pathlib import Path
+import sys
 import unittest
 from unittest.mock import patch
+
+_EXP_DIR = str(Path(__file__).resolve().parents[1] / "experiments")
+if _EXP_DIR not in sys.path:
+    sys.path.insert(0, _EXP_DIR)
 
 import numpy as np
 

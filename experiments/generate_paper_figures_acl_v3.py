@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regenerate the ACL 2027 paper figures locally, from the repository root.
 
-    .venv_manim/bin/python generate_paper_figures_acl_v2.py
+    .venv_manim/bin/python -B experiments/generate_paper_figures_acl_v3.py
 
 Only the eight final PNG/PDF files are written. FFmpeg decodes the frozen
 clips to memory. Each Cairo recording is replayed at 300 dpi and as a
@@ -10,11 +10,19 @@ Frame numbers and ROI origins are zero-based. The printout is an audit trail.
 """
 from __future__ import annotations
 
+import argparse
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.parse_args()
+
+
 import hashlib
 import io
 import json
 import math
 import subprocess
+from decimal import Decimal, ROUND_HALF_UP
 from functools import lru_cache
 from pathlib import Path
 
@@ -22,8 +30,8 @@ import cairo
 import numpy as np
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parent
-OUT = ROOT / "docs/figures_acl_v2"
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "paper/figures"
 DPI, WIDTH = 300, 504
 INK, SUB, LINE, SOFT = "#10263C", "#42586D", "#C9D6DF", "#EDF3F7"
 TEAL, BLUE, GOLD = "#006F66", "#285A92", "#BC5900"
@@ -42,7 +50,7 @@ ATTACKS = {"realesrgan_wash_crf28": "Real-ESRGAN wash",
            "compressai_q3_crf28": "CompressAI Q3",
            "vae_regen_n01_crf28": "SD-VAE  (n = 0.1)",
            "vae_regen_crf28": "SD-VAE  (n = 0)",
-           "rot180_crf28": "Rotation 180°", "hqdn3d_spatial_crf28": "Spatial denoise",
+           "rot180_crf28": "Rotation 180°", "hqdn3d_spatial_crf28": "HQDN3D (spatial)",
            "pip_overlay_crf28": "PiP overlay", "unmarker_wash_crf28": "Spectral-LPIPS",
            "bm3d_crf28": "BM3D", "crf28": "H.264 CRF28", "hevc_crf30": "HEVC CRF30"}
 
@@ -51,12 +59,20 @@ def report(path):
     return json.loads((ROOT / path).read_text())
 
 
-K = report("outputs_v9_killer/killer_results_v9.json")
-F = report("outputs_v8_fairness/p0_fairness_v8.json")
-S = report("outputs_v9_speed/speed_search_results_v9.json")
-B = report("outputs_v9_speed_v9b/speed_search_results_v9b.json")
+K = report("results/stress_test/killer_results_v9.json")
+F = report("results/benchmark_30scene/p0_fairness_v8.json")
+S = report("results/speed_sync/speed_search_results_v9.json")
+B = report("results/speed_sync/speed_search_results_v9b.json")
+STRESS = report("results/stress_test/stress30_results_v11.json")
+UNSEEN = report("results/speed_sync/unseen_speeds_30scene_v11.json")
+CUDA = report("results/speed_sync/cuda_speed_sync_v11.json")
+BENCH = report("results/benchmark_30scene/e2e_latency_benchmark.json")
 BITS = F["protocol"]["net_bits"]
 SCENES = {x["scene"]: x for x in F["scenes"]}
+N = len(SCENES)
+GPU_S = CUDA["timing"][f"all {N}"]["cached_ms"]["mean"] / 1000
+assert N == CUDA["timing"][f"all {N}"]["clips"] == 30 and BITS == 32
+assert B["protocol"]["search"] == CUDA["protocol"]["search"]
 Q = {(x["scene"], x["method"]): x for x in K["quality"]}
 R = {(x["scene"], x["method"], x["attack"]): x for x in K["records"]}
 PILOT = K["protocol"]["scenes"]
@@ -162,12 +178,12 @@ class Figure:
         if border:
             self.box(x, y, w, h, edge="#ABBBC7", lw=.35)
 
-    def panel(self, y, tag, title, meta=""):
+    def panel(self, y, tag, title, meta="", meta_size=7.8):
         self.box(4, y, 19, 14, INK)
         self.text(13.5, y+6.8, tag, 8.5, True, WHITE)
         self.text(29, y+6.6, title, 10.4, True, INK, "l")
         if meta:
-            self.text(500, y+7, meta, 7.8, True, SUB, "r")
+            self.text(500, y+7, meta, meta_size, True, SUB, "r")
 
     def save(self, name):
         OUT.mkdir(exist_ok=True)
@@ -341,12 +357,32 @@ def specialist():
     g.save("fig2_specialist_attacks_frames")
 
 
+def verified(rows, summary):
+    """Recount the complete cohort, rejecting missing or duplicate scenes."""
+    assert len(rows) == summary["n"] == N
+    assert {r["scene"] for r in rows} == set(SCENES)
+    assert all(r["verified_exact"] == (r["detected"] and r["exact"]) for r in rows)
+    count = sum(r["verified_exact"] for r in rows)
+    assert count == summary["verified_exact"]
+    return count
+
+
 def matrix(g):
-    n = len(PILOT)
+    assert STRESS["status"] == "complete"
+    assert set(STRESS["protocol"]["attacks"]) == set(ATTACKS)
+    assert set(STRESS["protocol"]["methods"]) == set(METHODS)
+    records = STRESS["records"]
+    pairs = N * len(ATTACKS)
+    assert len(records) == STRESS["counts"]["records"] == pairs * len(METHODS)
+    assert all(len(r["payload_hex"])*4 == BITS for r in records)
     g.panel(3, "(a)", "Verified exact recovery under specialist attacks",
-            f"{n}-scene pilot   /   {BITS} bits   /   {len(ATTACKS)} attacks")
-    # Attacks run down the page so the bottom totals share method columns.
-    palette = ("#F0F4F8", "#D8E9F0", "#B4D8E4", "#80BED1", "#4696B0", "#176D91", "#114665")
+            f"Full {N} scenes  /  {BITS} bits  /  {len(ATTACKS)} attacks")
+    # Interpolate the original sequential ramp at each integer count.
+    anchors = ("F0F4F8", "D8E9F0", "B4D8E4", "80BED1", "4696B0", "176D91", "114665")
+    colors = np.array([list(bytes.fromhex(z)) for z in anchors])
+    levels = np.linspace(0, N, len(colors))
+    palette = ["#" + bytes(round(np.interp(v, levels, c)) for c in colors.T).hex()
+               for v in range(N+1)]
     g.text(4, 26, "Attack", 8, True, SUB, "l")
     g.text(4, 194, "Verified total", 8.5, True, INK, "l")
     for i, name in enumerate(ATTACKS.values()):
@@ -357,101 +393,149 @@ def matrix(g):
         vals = []
         for i, a in enumerate(ATTACKS):
             y = 39+13*i
-            v = sum(R[scene, m, a]["verified_exact"] for scene in PILOT)
-            assert v == K["summary"][a][m]["verified_exact"] and K["summary"][a][m]["n"] == n
+            rows = [r for r in records if r["method"] == m and r["attack"] == a]
+            v = verified(rows, STRESS["summary"][a][m])
             g.box(x, y-5.85, 57, 11.7, palette[v])
-            g.text(x+28.5, y, f"{v}/{n}", 8.2, True, WHITE if v >= 5 else INK)
+            g.text(x+28.5, y, f"{v}/{N}", 8.2, True, WHITE if v >= 22 else "#071828")
             vals.append(v)
+        total = STRESS["groups"]["all"]["total"][m]
+        assert (sum(vals), pairs) == (total["verified_exact"], total["n"])
         g.box(x, 186.5, 57, 15, TEAL if j == 0 else INK)
-        g.text(x+28.5, 194, f"{sum(vals)}/{len(vals)*n}", 8.6, True, WHITE)
-        print(m, vals, sum(vals))
-    # The device and proxy names are protocol annotations from the
-    # audit, not inferred from encoder names or included in attack totals.
-    g.text(4, 209, "SD-VAE ran on a cloud RTX 4090 D. Spectral-LPIPS is a proxy. DWT-DCT-SVD and RivaGAN verify a registered payload.",
-           7.45, False, SUB, "l", 496)
+        g.text(x+28.5, 194, f"{sum(vals)}/{pairs}", 8.6, True, WHITE)
+        print(m, vals, sum(vals), "/", pairs)
+    gpu = STRESS["environment"]["gpu"].removeprefix("NVIDIA GeForce ")
+    g.text(4, 210, f"All {len(records):,} clips evaluated uniformly on {gpu}. Spectral-LPIPS is a proxy; adapted official UnMarker is in Appendix C.",
+           7.6, False, SUB, "l", 496)
+    g.text(4, 220, "DWT-DCT-SVD and RivaGAN use registered payloads.", 7.6, False, SUB, "l")
 
 
 def speeds(g):
     old, new = S["protocol"]["object_null"], B["protocol"]["object_draws"]
     assert B["protocol"]["global_draws"] == S["protocol"]["global_null"] == new
+    assert UNSEEN["protocol"]["object_draws"] == UNSEEN["protocol"]["global_draws"] == new
+    assert CUDA["protocol"]["draws_per_branch"] == new
     key = f"unified_{new}"
     fixed = F["groups"]["all"]
     clean = [fixed["clean"]["unified"], S["clean"]["unified"], B["clean"][key]]
-    assert len({(r["fixed_key_positives"], r["n"]) for r in clean}) == 1
-    g.panel(222, "(b)", "1D blind speed synchronization   /   Verified exact",
-            f"Clean fixed-key positives   {clean[0]['fixed_key_positives']}/{clean[0]['n']} for each detector")
+    assert {(r["fixed_key_positives"], r["n"]) for r in clean} == {(0, N)}
+    controls = {"crf28_speed_105": "1.05×", "crf28": "CRF28",
+                "crf28_crop10_color_480p": "Crop + color",
+                "adaptive_global_deflicker": "Global deflicker"}
+    data = {}
+    for a, label in controls.items():
+        baseline = fixed["attacks"][a]["unified"]
+        assert baseline["n"] == N
+        counts = [baseline["verified_exact"]]
+        for source, detector in [(S, "unified"), (B, key)]:
+            rows = [r for r in source["records"] if r["method"] == "unified" and r["attack"] == a]
+            counts.append(verified(rows, source["metrics"][detector][a]))
+        assert counts[1] == B["metrics"][f"unified_{old}"][a]["verified_exact"]
+        data[label] = counts
+    # Pilot-only results for the two other decoders are intentionally absent.
+    held = [r for r in UNSEEN["records"] if r["method"] == "unified"]
+    for speed in sorted({r["true_speed"] for r in held}):
+        rows = [r for r in held if r["true_speed"] == speed]
+        v = verified(rows, UNSEEN["summary"]["unified"][f"{speed:.2f}x"])
+        data[f"{speed:.2f}×"] = [None, None, v]
+    assert len(data) == 7
+    g.panel(232, "(b)", f"1D blind speed synchronization  /  Verified exact (/{N})",
+            f"Full {N} scenes across all {len(data)} conditions  ·  {GPU_S:.2f} s GPU sync", 7.35)
     colors = ("#697989", GOLD, TEAL)
     for j, (x, name) in enumerate([(31, "Fixed 1.00×"),
                                    (172, f"RM+Sync ({old:,} obj. null)"),
                                    (365, f"RM+Sync ({new:,} sym. null)")]):
-        g.box(x, 243, 11, 6.5, colors[j])
-        g.text(x+16, 246, name, 7.8, True, INK, "l")
-    labels = {"crf28_speed_105": "1.05×", "crf28": "CRF28",
-              "crf28_crop10_color_480p": "Crop + color",
-              "adaptive_global_deflicker": "Global deflicker",
-              "crf28_speed_095": "0.95×", "crf28_speed_103": "1.03×",
-              "crf28_speed_108": "1.08×"}
-    full_n = fixed["n"]
-    unseen = len(S["protocol"]["pilot_ids"])
-    g.box(31, 256, 268, 12, SOFT)
-    g.box(303, 256, 197, 12, MINT)
-    g.text(165, 262, f"Full cohort   /   {full_n} scenes", 7.8, True, SUB)
-    g.text(401, 262, f"Unseen speeds   /   {unseen} scenes", 7.8, True, TEAL)
-    bottom, height = 343, 61
-    for frac in (0, .5, 1):
-        y = bottom-height*frac
-        g.text(27, y, f"{frac:.0%}", 7, False, SUB, "r")
-        g.line([(31, y), (500, y)])
-    g.line([(301, 270), (301, 357)])
-    for i, (a, name) in enumerate(labels.items()):
-        x = 65+67.3*i
-        rows = [fixed["attacks"][a]["unified"] if a in fixed["attacks"] else None,
-                S["metrics"]["unified"][a], B["metrics"][key][a]]
-        assert rows[1]["verified_exact"] == B["metrics"][f"unified_{old}"][a]["verified_exact"]
-        n = rows[1]["n"]
-        assert n == (full_n if rows[0] else unseen)
-        g.text(x, 352, name, 7.65, True, limit=64)
-        print(a, [r["verified_exact"] if r else None for r in rows], "/", n)
-        for j, r in enumerate(rows):
+        g.box(x, 253, 11, 6.5, colors[j])
+        g.text(x+16, 256, name, 7.8, True, INK, "l")
+    g.box(24, 266, 270, 13, SOFT)
+    g.box(298, 266, 202, 13, MINT)
+    g.text(159, 272.5, f"Calibrated speed and controls  /  {N} scenes", 7.8, True, SUB)
+    g.text(399, 272.5, f"Held-out speeds  /  {N} scenes", 7.8, True, TEAL)
+    bottom, height = 359, 67
+    for tick in (0, 10, 20, N):
+        y = bottom-height*tick/N
+        g.text(19, y, tick, 7.4, False, SUB, "r")
+        g.line([(24, y), (500, y)])
+    g.line([(296, 281), (296, 373)])
+    for i, (label, counts) in enumerate(data.items()):
+        x = 58+68*i
+        g.text(x, 368, label, 7.8, True, limit=64)
+        print(label, counts, "/", N)
+        for j, v in enumerate(counts):
             center = x+(j-1)*17.8
-            if r is None:
+            if v is None:
                 g.text(center, bottom-5, "—", 8, True, SUB)
                 continue
-            assert r["n"] == n
-            v = r["verified_exact"]
-            h = height*v/n
+            h = height*v/N
             if v:
                 g.box(center-7.1, bottom-h, 14.2, h, colors[j])
-            g.text(center, bottom-h-5.8, v, 8, True, colors[j] if j else SUB)
-    g.text(4, 366, f"Labels count verified messages. — Untested. Both sync decoders use {new:,} null draws for the global branch.",
-           7.55, False, SUB, "l", 496)
+            # Leave clear space in grid lines behind the count labels.
+            g.box(center-6, bottom-h-10, 12, 8.5, WHITE)
+            g.text(center, bottom-h-5.8, v, 8, True, (SUB, "#9A4900", TEAL)[j])
+    drift = max(CUDA["max_abs_drift"].values())
+    cpu_s = CUDA["protocol"]["exact_six_cpu_cached_ms"]/1000
+    cpu_n = len(CUDA["protocol"]["timing_scenes"])
+    fp = clean[0]["fixed_key_positives"]
+    g.text(4, 382, f"All bars use the full {N}-scene denominator ({fp}/{N} clean FP). — Untested at {N}-scene scale.",
+           7.6, False, SUB, "l")
+    g.text(4, 392, f"CUDA sync averages {GPU_S:.2f} s/clip ({drift:.1f} drift vs. {cpu_s:.1f} s CPU). Timings use cached traces ({N} GPU clips, {cpu_n} CPU clips).",
+           7.6, False, SUB, "l", 496)
 
 
 def latency(g):
-    g.panel(380, "(c)", "Embedding time per frame", f"Mean over {len(PILOT)} scenes   /   ms per frame, log scale")
-    methods = ["unified", "pixelseal", "videoseal", "trustmark_q", "rivagan", "dwtdctsvd"]
-    def pos(v):
-        return 108+47.6*(v+4)
-    for e in range(-4, 4):
-        x = pos(e)
-        g.line([(x, 401), (x, 478)])
-        g.text(x, 486, f"{10**e:g}", 7.25, False, SUB)
-    for i, m in enumerate(methods):
-        k = "schedule_ms_per_frame" if not i else "ms_per_frame"
-        v = float(np.mean([Q[s, m][k] for s in PILOT]))
-        y = 407+i*13
-        color = BLUE if i else TEAL
-        g.text(4, y, METHODS[m] if i else "RenderMark schedule", 8, True, color, "l")
-        g.box(pos(-4), y-3.4, pos(math.log10(v))-pos(-4), 6.8, color)
-        g.text(500, y, f"{v:.6f}" if not i else f"{v:.2f}", 8, True, color, "r")
-        print(m, k, v)
-    g.box(4, 496, 496, 16, SOFT)
-    g.text(252, 504, "RenderMark times packet and timestamp generation only, excluding rendering and paint. Other bars time post-hoc encoders.",
-           7.55, True, INK, limit=486)
+    scenes = BENCH["scenes"]
+    stats = BENCH["aggregate"]["all"]
+    assert {s["scene"] for s in scenes} == set(PILOT)
+    assert stats["n_scenes"] == len(scenes) and stats["frames"] == sum(s["frames"] for s in scenes)
+    trials = len(scenes[0]["trials"])
+    assert all(len(s["trials"]) == trials and s["frozen_rgb_match"] and s["clean_frozen_rgb_match"]
+               for s in scenes)
+    for field in ("clean_render_s", "rm_marked_render_s"):
+        measured = sum(sum(t[field] for t in s["trials"])/trials for s in scenes)
+        assert math.isclose(measured, stats[field])
+    delta = stats["rm_marked_render_s"] - stats["clean_render_s"]
+    overhead = stats["rm_overhead_ms_per_frame"]
+    assert math.isclose(1000*delta/stats["frames"], overhead)
+    times = stats["pipeline_s"]
+    assert times["rendermark"] == stats["rm_marked_render_s"]
+    bars = [("Clean render (no WM)", stats["clean_render_s"], "#B9C6D0"),
+            ("RenderMark (measured E2E)", times["rendermark"], TEAL)]
+    for m in ("videoseal", "pixelseal", "trustmark_q", "rivagan", "dwtdctsvd"):
+        estimate = stats["clean_render_s"] + sum(s["posthoc"][m]["posthoc_with_io_s"] for s in scenes)
+        assert math.isclose(estimate, times[m])
+        bars.append((f"{METHODS[m]} (est. E2E)", times[m], BLUE))
+    g.panel(405, "(c)", "End-to-end render-to-master pipeline time",
+            f"{len(scenes)} stratified scenes, {stats['frames']:,} frames  /  seconds, log scale")
+
+    def pos(seconds):
+        return 124 + 159*math.log10(seconds/10)
+
+    g.box(4, 437, 496, 13, MINT)
+    for tick in (10, 30, 100, 300, 1000):
+        x = pos(tick)
+        g.line([(x, 423), (x, 521)])
+        g.text(x, 529, f"{tick:,}", 7.5, False, SUB)
+    for i, (name, seconds, fill) in enumerate(bars):
+        y = 429.5+i*14
+        color = fill if i else SUB
+        end = pos(seconds)
+        assert pos(10) < end < 455
+        g.text(4, y, name, 8.0, True, color, "l", 115)
+        g.box(pos(10), y-3.7, end-pos(10), 7.4, fill)
+        if i == 1:
+            g.text(end+5, y, f"+{overhead:.2f} ms/f", 8, True, TEAL, "l")
+        # Match the benchmark table's millisecond precision before rounding
+        # its labels to centiseconds. Bar lengths retain unrounded seconds.
+        label = Decimal(f"{seconds:.3f}").quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        g.text(500, y, f"{label} s", 8.15, True, color, "r")
+        print(name, seconds, "display", label)
+    g.text(4, 543, f"Clean and RenderMark are measured directly on {BENCH['cpu']} ({trials} paired trials, RGB SHA-256 verified).",
+           7.6, False, SUB, "l", 496)
+    g.text(4, 553, "Post-hoc bars sum clean render + frozen embedding + master I/O (excl. model load).",
+           7.6, False, SUB, "l", 496)
 
 
 def quantitative():
-    g = Figure(516)
+    g = Figure(564)
     matrix(g)
     speeds(g)
     latency(g)
@@ -512,7 +596,7 @@ def pipeline(g):
     g.box(146, 135, 218, 14, WHITE)
     g.text(255, 142, "Marked video only   /   No source code or masks", 8.2, True, INK)
     for x, w, name, lines in [
-        (4, 110, "Blind 1D sync", ["Search speed scale s", f"s in [{low:.2f}, {high:.2f}]"]),
+        (4, 110, "Blind 1D sync", [f"Speed s in [{low:.2f}, {high:.2f}]", f"{GPU_S:.2f} s/clip on GPU"]),
         (128, 148, "Parallel extraction", None),
         (290, 123, "Null calibration", [f"{B['protocol']['global_draws']:,} draws per branch", "Bonferroni fusion"])]:
         g.box(x, 158, w, 55, SKY, LINE)

@@ -4,7 +4,7 @@ Third-party library source:
     Meta AI / FAIR `facebookresearch/videoseal` (MIT License)
     - VideoSeal v1.0 (Dec 2024 / Mar 2025): 256-bit temporal propagation watermark
     - PixelSeal (Dec 2025, arXiv:2512.16874): adversarial-only + JND attenuation
-    Install on GPU server (Katana / AutoDL): `pip install videoseal`
+    Install on a GPU server: `pip install videoseal`
 
 This module is intentionally lazy-imported so RenderMark itself stays pure CPU / zero-torch.
 """
@@ -135,7 +135,7 @@ class VideoSealBaseline:
         if not is_videoseal_available():
             raise ImportError(
                 f"Cannot load '{model_name}': PyTorch / videoseal not installed. "
-                "Run `pip install videoseal` on your GPU environment (e.g. UNSW Katana or AutoDL)."
+                "Run `pip install videoseal` on your CUDA/GPU environment."
             )
 
         import torch

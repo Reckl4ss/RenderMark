@@ -1,49 +1,49 @@
 # RenderMark
 
-**Render-time provenance for code-generated video** · ACL 2027 research draft
+**Render-time provenance for code-generated video · ACL 2027 draft v3**
 
-[Read the draft](paper/RenderMark_ACL2027_Draft_v2.pdf) · [Trace the evidence](docs/REPRODUCE_MAP.md) · [Browse the results](results/)
+[Paper (PDF)](paper/RenderMark_ACL2027_Draft_v3.pdf) · [LaTeX source](paper/acl2027_v3.tex) · [Reproduction map](docs/REPRODUCE_MAP.md) · [Frozen results](results/)
 
-A chart may begin as HTML or Manim, but viewers usually receive only a video. RenderMark embeds a keyed 32-bit identifier while the renderer still knows which shapes belong to the foreground. The decoder needs only the video and the key.
+RenderMark embeds a keyed 32-bit identifier while rendering HTML or Manim scenes. It gives two groups of foreground objects opposing color shifts. Where foreground coverage is too low, it modulates the whole frame. The blind receiver reads the distributed video using the key. RenderMark+Sync also searches for playback-speed changes.
 
-**RenderMark** assigns opposing color shifts to balanced groups of foreground objects. Their shifts largely cancel in the frame average, which helps the signal survive global deflickering. Where foreground coverage is insufficient, the renderer falls back to brightness-adaptive global modulation. **RenderMark-Global** (RM-Global) uses this global policy throughout. **RenderMark+Sync** adds a blind one-dimensional playback-speed search at decoding time.
+## Results
 
-## Check the evidence
+The benchmark contains 16 generated HTML scenes (8 GLM and 8 Qwen) and 14 Manim scenes. Verified recovery requires all 32 bits correct and a score strictly above the calibrated threshold.
 
-Run this command from the repository root with Python. It checks the release hashes and recomputes the headline comparisons from the frozen JSON files using only the standard library.
+| Experiment | Finding |
+| --- | --- |
+| Visual purity and calibration | RenderMark had lower flat-region variance than both neural baselines on **28/29** eligible scenes (two-sided p = 1.12 × 10⁻⁷), with **24/29** exact zeros. Leaving out each of **24 story groups** preserved **28/28** fixed-scale counts. RenderMark produced 208/21,000 wrong-key positives and 0/30 clean positives. |
+| Object access | In the eight-scene 2 × 2 ablation with clock modulation off, object modulation raised clock-matched PSNR by **6.18 dB**, reduced background temporal color change by **95.1%** and raised deflicker recovery from **1/8 to 7/8**. |
+| Blind synchronization | At 1.05×, fixed speed, asymmetric search and symmetric search verified **0/30, 13/30 and 27/30**. Across all 30 scenes, unseen speeds 0.95×, 1.03× and 1.08× yielded **28, 26 and 23** recoveries, totaling **77/90** unseen and **104/120** overall. Clean positives were **0/30**. |
+| CUDA timing | Warm single-key search and decoding on cached traces averaged **0.71 s/clip** over 30 clips (41.79× against 29.64 s CPU). The six matched clips averaged 0.76 s (38.97×). All 48 audited winners agreed with zero score drift. |
+| Removal stress | **30 scenes × 11 attacks × 7 methods = 2,310 pairs.** Verified out of 330 per method were RenderMark **291**, RM-Global **295**, TrustMark-Q 226, PixelSeal 207, VideoSeal 110, DWT-DCT-SVD 50 and RivaGAN 4. RenderMark retained 29/30 under Real-ESRGAN and 28/30 under picture-in-picture (RM-Global 20/30). |
+| End-to-end rendering | Six paired scenes (1,155 frames) took **33.92 s** marked and **26.01 s** clean, or **+6.85 ms/frame** including route selection. |
+
+Local temporal smoothing reduced recovery to 1/30. The separate adapted 720p UnMarker experiment verified 3/6 for RenderMark. The eleven-attack matrix uses a Spectral-LPIPS proxy for this attack family. See the [protocol notes](docs/REPRODUCE_MAP.md) for calibration, dependencies and limits.
+
+## Quickstart
+
+From the repository root, Python 3.9+ can verify all 21 files and recompute the main results using only the standard library.
 
 ```sh
 python3 experiments/verify_results.py
 ```
 
-**Verified recovery** requires both an exact payload match and a detection score strictly above the calibrated cutoff. A detector may fire even when some payload bits are wrong.
+For the [core CLI](rendermark/__main__.py), use an environment with NumPy, SciPy, Pillow, Playwright with Chromium, FFmpeg with libx264rgb, and FFprobe. This six-second example uses a public demonstration key and the fixed-speed receiver. Compare the displayed payload with the input. The score alone does not establish ownership.
 
-| Research question | Result |
-| --- | --- |
-| **RQ1 · Visual purity and redistribution** | RenderMark had lower flat-region variance (FlatVar) than both VideoSeal and PixelSeal on **28/29** eligible scenes. It reached exact zero on **24/29**, versus **0/29** for each baseline. After cropping, resizing to 480p and color adjustment, verified recovery was **25/30**, **3/30** and **23/30**, respectively. |
-| **RQ2 · Value of object access** | In a 2 × 2 ablation on 8 shared scenes with clock modulation off, replacing global shifts with balanced object modulation raised PSNR by **6.18 dB** against a clock-matched reference and **5.95 dB** against the nominal reference. Background temporal color change (BG dtLab) fell **95.1%**, from **0.6384** to **0.0311**. Global-deflicker recovery rose from **1/8** to **7/8**. |
-| **RQ3 · Blind speed synchronization** | At **1.05×**, verified recovery rose from **0/30** at fixed speed to **13/30** with 4,095 object null draws and **27/30 (90.0%)** with 32,768 draws per branch. The symmetric setting yielded **0/30** fixed-key positives on clean clips. |
-| **RQ4 · Removal stress test** | Across 6 scenes and 11 attacks, RenderMark detected **66/66** and verified **61/66**. RM-Global verified **60/66**, TrustMark-Q **47/66**, PixelSeal **44/66**, VideoSeal **30/66**, DWT-DCT-SVD **9/66** and RivaGAN **2/66**. |
+```sh
+export RENDERMARK_KEY=demo-key
+python -m rendermark render samples/html/static_chart_demo.html outputs_demo/chart.mp4 --payload 1234abcd
+python -m rendermark decode outputs_demo/chart.mp4
+```
 
-The main benchmark covers 16 LLM-generated HTML scenes (8 GLM and 8 Qwen) and 14 Manim scenes. RenderMark+Sync verified **7/8 GLM**, **7/8 Qwen** and **13/14 Manim** clips at 1.05×. On the smaller held-out speed tests, recovery was **6/6 at 0.95×**, **6/6 at 1.03×** and **5/6 at 1.08×**.
-
-## Where the results apply
-
-- **Temporal editing matters.** Global deflickering preserved verification on all **18/18** object-routed clips (**18/30** overall). Local temporal smoothing reduced recovery to **1/30**.
-- **The stress test uses a subset.** Both RenderMark variants verified **6/6** under Real-ESRGAN and **6/6** under 180° rotation. The five pixel baselines ranged from **0–2/6** and **0–3/6**, respectively. RivaGAN and DWT-DCT-SVD detection uses the registered payload.
-- **Attack implementations differ.** Spectral-LPIPS is a spectral and bilateral filtering proxy. The paper's SD-VAE clips were generated on a cloud RTX 4090 D.
-- **Timing covers different work.** RenderMark's **0.00072 ms/frame** measures packet scheduling alone. Rendering, route probing and paint edits are excluded. Post-hoc encoders time frame encoding.
-
-## Code and tests
-
-The [core package](rendermark/) implements rendering hooks, packet coding and blind extraction. [Experiments](experiments/) contains the evaluation drivers. [Samples](samples/) includes HTML, Manim and stress examples. The [CUDA runner](scripts/cloud_sd_vae_runner.py) has separate [dependencies](scripts/requirements.txt).
-
-Run the tests with NumPy, SciPy, Pillow, Playwright with Chromium, and FFmpeg with FFprobe, libx264 and libvmaf available. Use a separate Manim Community environment named `.venv_manim` for Cairo integration.
+Tests also use libx264 and libvmaf. The main environment skips four Cairo integration tests. Run them separately with Manim Community in an environment named `.venv_manim`. Tectonic builds the paper from the supplied figures and bibliography.
 
 ```sh
 export PYTHONPATH=.:experiments
-python -m unittest discover -s tests -p 'test_*.py' -v
-.venv_manim/bin/python -m unittest tests/test_manim_hook_v5.py -v
+python -m unittest discover -s tests -p 'test_*.py'
+.venv_manim/bin/python -m unittest tests/test_manim_hook_v5.py
+(cd paper && tectonic -C acl2027_v3.tex)
 ```
 
-The repository includes numerical results and example inputs. Re-rendering the paper corpus requires external benchmark assets, RGB masters and model weights. The [reproduction map](docs/REPRODUCE_MAP.md) identifies these dependencies and explains the path normalization in the release.
+The build uses locally cached TeX resources and writes `paper/acl2027_v3.pdf`. Full experiment replay requires external video masters, model weights and renderer environments. The [reproduction map](docs/REPRODUCE_MAP.md) separates these steps from the offline checks.

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Viewing room · Video comparison</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="study.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <strong><svg width="30" height="24" viewBox="0 0 30 24" aria-hidden="true"><rect x="1" y="2" width="12" height="20" rx="3" fill="currentColor"/><rect x="17" y="3" width="11" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></svg>Viewing room</strong>
+  <span id="status">Video comparison study</span>
+</header>
+<progress id="progress" max="24" value="0" aria-label="Completed comparisons"></progress>
+<main>
+  <section id="welcome" class="card">
+    <div class="eyebrow">24 pairs &nbsp; / &nbsp; About 4–5 minutes</div>
+    <h1>Compare two videos.</h1>
+    <p>Watch A and B together. First, look for subtle changes. In the second part, pick the cleaner image. Choose one side even if they look identical.</p>
+    <p>Use a large screen in comfortable light. Watch each pair through once. You can pause, replay and zoom in on both sides.</p>
+    <form id="start">
+      <label>Participant ID<input id="pid" autocomplete="off" placeholder="Assigned code, e.g. P042" maxlength="40" pattern="[A-Za-z0-9_\-]{1,40}" required title="Use letters, digits, underscores or hyphens only."></label>
+      <label>Display type<select id="display" required>
+        <option value="">Select a screen</option>
+        <option>Laptop</option><option>External monitor</option><option>Tablet</option><option>Phone</option><option>TV</option><option>Other</option>
+      </select></label>
+      <button class="primary">Start comparison &nbsp; →</button>
+    </form>
+    <small>Use a code instead of your name. Your choices, confidence, timing and display details stay in this tab until you save the result file. Refreshing clears your progress.</small>
+  </section>
+  <section id="trial" hidden>
+    <div id="part" class="eyebrow"></div>
+    <h2 id="prompt"></h2>
+    <div id="instruction"></div>
+    <div id="pair">
+      <div class="screen"><div class="viewport"><video muted playsinline preload="auto"></video><canvas width="1280" height="720" aria-label="Video A"></canvas></div><button class="pick" data-choice="A" aria-pressed="false"><kbd>1</kbd> Choose A</button></div>
+      <div class="screen"><div class="viewport"><video muted playsinline preload="auto"></video><canvas width="1280" height="720" aria-label="Video B"></canvas></div><button class="pick" data-choice="B" aria-pressed="false"><kbd>2</kbd> Choose B</button></div>
+      <div id="loading" role="status">Preparing both videos…</div>
+    </div>
+    <div class="tools">
+      <button id="play" title="Space">Pause</button><button id="restart">↺ Restart</button>
+      <button id="loop" aria-pressed="true">Loop</button>
+      <progress id="timeline" max="1" value="0" aria-label="Playback position"></progress>
+      <span id="time"></span>
+      <div class="group" aria-label="Magnification">
+        <button data-zoom="1" aria-pressed="true">1×</button>
+        <button data-zoom="2" aria-pressed="false">2×</button>
+        <button data-zoom="4" aria-pressed="false">4×</button>
+      </div>
+    </div>
+    <div class="bottom">
+      <div id="certainty">
+        <strong>How confident are you?</strong>
+        <div class="group" aria-label="Confidence">
+          <button data-level="1" aria-pressed="false">Pure guess</button>
+          <button data-level="2" aria-pressed="false">Slightly unsure</button>
+          <button data-level="3" aria-pressed="false">Clearly visible</button>
+        </div>
+      </div>
+      <button id="next" class="primary" disabled>Next pair →</button>
+    </div>
+    <small id="hint">A / B or 1 / 2 to choose · Space to pause or play · Enter to continue · Drag a zoomed image to pan both views</small>
+    <div id="error" role="alert" hidden>Playback failed. Check that both clips are available and your browser supports H.264. <button id="retry">Retry pair</button></div>
+  </section>
+  <section id="break" class="card" hidden>
+    <div class="eyebrow">12 of 24 complete</div>
+    <h1>Now pick the cleaner video.</h1>
+    <p>Compare sharpness, smooth areas of color and distracting artifacts. Both sides may have imperfections. Choose the one you prefer, even if you need to guess.</p>
+    <button class="primary" id="resume">Start part 2 &nbsp; →</button>
+  </section>
+  <section id="thanks" class="card" hidden>
+    <div class="eyebrow">24 of 24 complete</div>
+    <h1>Thank you.</h1>
+    <p>Your response file should download automatically. Please send it to the study organizer using the agreed channel. Nothing has been uploaded.</p>
+    <p id="filename"></p>
+    <a id="save" class="primary">Save responses again ↓</a>
+  </section>
+  <noscript>Please enable JavaScript to participate.</noscript>
+</main>
+</body>
+</html>

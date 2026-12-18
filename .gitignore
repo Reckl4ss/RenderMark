@@ -67,3 +67,10 @@ dist/
 *.dvi
 *.nav
 *.snm
+
+# Local experiment preparation and private participant responses
+/detectors/
+/sources.sha256
+/frozen6.sha256
+/participants.zip
+response_*.json

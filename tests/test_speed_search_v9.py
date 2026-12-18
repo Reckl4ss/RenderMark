@@ -1,4 +1,4 @@
-"""Stage 9E blind sync, frozen-detector parity and selection isolation."""
+"""Blind speed sync, frozen-detector parity and selection isolation tests."""
 
 from __future__ import annotations
 

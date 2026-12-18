@@ -1,7 +1,7 @@
-"""Stage 9D offline evaluation. Use .venv_gpu/bin/python -B with caffeinate -i."""
-import run_stage9_pilot_v9 as pilot  # activates offline guard
-from run_stage9_pilot_v9 import ROOT, v8, read, save, require, inputs, decision_score
-import time, subprocess, math, sys, hashlib, json
+"""Six-scene offline evaluation. Use .venv_gpu/bin/python -B with caffeinate -i."""
+import run_stress_pilot_v9 as pilot  # activates offline guard
+from run_stress_pilot_v9 import ROOT, v8, read, save, require, inputs, decision_score
+import os, time, subprocess, math, sys, hashlib, json
 from functools import lru_cache
 from pathlib import Path
 import numpy as np
@@ -91,7 +91,7 @@ def bmtest():
     require(psnr>27 and row['encode_seconds']<180,test)
 
 def embed(s,m,net):
-    from stage9_baselines_v9 import code
+    from stress_baselines_v9 import code
     p=folder(s,m)/'native.mp4'
     meta=p.with_suffix('.json')
     coded=code(m,s.payload,v8.KEY)
@@ -170,10 +170,11 @@ def quality(s,m):
     return r
 
 def keys(s):
-    return [v8.KEY]+[f'stage9-d-wrong/{s.id}/{i}' for i in range(500)]
+    prefix = os.environ.get('RENDERMARK_PILOT_PREFIX', 'pilot-wrong')
+    return [v8.KEY]+[f'{prefix}/{s.id}/{i}' for i in range(500)]
 
 def new_scores(s,m,frames,net):
-    from stage9_baselines_v9 import evidence
+    from stress_baselines_v9 import evidence
     _,ix,count=np.unique([hashlib.sha256(x).hexdigest() for x in frames],return_index=True,return_counts=True)
     logits=np.concatenate([net.detect(frames[ix[i:i+net.batch]]) for i in range(0,len(ix),net.batch)])
     avg=np.average(logits,axis=0,weights=count)
@@ -196,7 +197,7 @@ def model(m):
     if m in pilot.RM: return None
     import torch
     torch.set_num_threads(2)
-    import stage9_baselines_v9 as b
+    import stress_baselines_v9 as b
     if m in NEW: return dict(zip(NEW,(b.TrustMark,b.Riva,b.DWT)))[m]()
     return v8.load_neural_model(m,ROOT/'ckpts','mps')
 
@@ -247,7 +248,7 @@ def score_batch(m,attacks,available=False):
         torch.mps.empty_cache()
 
 def attack_batch(group,methods=METHODS,scenes=None):
-    import stage9_attacks_v9 as engines
+    import stress_attacks_v9 as engines
     import torch
     cls={COMP:engines.Factorized,SR:engines.ESRGAN,WASH:engines.Spectral,VAE[0]:engines.VAE}[group]
     names=VAE if group==VAE[0] else (group,)
@@ -310,7 +311,7 @@ def audit(s,m,a,r):
     require(r['payload_hex']==inputs()[1][s.id]['payload_hex'] and r['master']==fp(master(s,m)),s.id)
     require(fp(ROOT/r['input']['path'])==r['input'] and r['video']['nb_frames']==s.config.num_frames,a)
     if m in NEW:
-        from stage9_baselines_v9 import evidence
+        from stress_baselines_v9 import evidence
         soft,scores=evidence(m,r['raw_logits'],s.payload,keys(s))
         require(np.allclose(scores,[r['score'],*r['wrong_scores']],atol=1e-12,rtol=0),a)
         require(v8.bits_to_bytes(soft>0).hex()==r['decoded_hex'],a)
@@ -468,14 +469,14 @@ def _report(final):
     validation=independent() if final else [read(p) for p in OUT.glob('shots/*/*/checks/*.json')]
     if final: require(len(validation)==49,'checks')
     data=dict(status='complete' if final else 'interim',completed=len(records),expected=expected,
-        protocol=dict(scenes=pilot.IDS,methods=METHODS,attacks=ATTACKS,wrong_keys='stage9-d-wrong/{scene}/{0..499}, same set over attacks',
+        protocol=dict(scenes=pilot.IDS,methods=METHODS,attacks=ATTACKS,wrong_keys='pilot-wrong/{scene}/{0..499}, same set over attacks',
                       rule='nearest-rank 99th percentile, round(score,12) > threshold. Native and clean excluded.',
                       trustmark_q='key-only 3-fold soft agreement over 96 bits, 4 fixed zero bits ignored',
                       rivagan='known-payload cosine after XOR unmask, raw ONNX responses minus 0.52',
                       dwtdctsvd='known-payload cosine after XOR unmask, U-band block vote proportions minus 0.5',
                       ffmpeg=pilot.cmd('ffmpeg','-version').splitlines()[0],bm3d=FILTER,
                       reference=[fp(p) for p in [pilot.REF,pilot.OUT/'pilot_results_v9.json',OUT/'download_manifest_v9.json']],
-                      code=[fp(ROOT/"experiments"/name) for name in ['run_stage9_killer_v9.py','stage9_attacks_v9.py','stage9_baselines_v9.py','stage9_download_v9.py']]),
+                      code=[fp(ROOT/"experiments"/name) for name in ['run_stress_killer_v9.py','stress_attacks_v9.py','stress_baselines_v9.py','stress_download_v9.py']]),
         summary=summary,quality=q,calibration=calibration,clean=checks,records=records,mp4=clips,
         independent_checks=validation,disk=dict(cache=disk(CK)),download_MB=read(OUT/'download_manifest_v9.json')['total_MB'])
     tmp=OUT/'killer_summary_v9.md.tmp'
@@ -495,7 +496,7 @@ def markdown(data):
         return ['| '+' | '.join(head)+' |','|'+'---|'*len(head),*['| '+' | '.join(map(str,r))+' |' for r in body],'']
     def matrix(title,func):
         return ['## '+title,'',*table(['Attack',*METHODS],[[a,*[func(rows[a][m]) if m in rows[a] else '—' for m in METHODS]] for a in ATTACKS])]
-    lines=['# Stage 9D · Six-scene watermark stress test','',
+    lines=['# Six-scene · Six-scene watermark stress test','',
            f"**{data['status'].upper()}** · {data['completed']}/{data['expected']} scene–method–attack records. "
            f"{len(data['clean'])}/42 clean checks. Downloads total {data['download_MB']:.6f} MB.",'']
     if data['status']!='complete':
@@ -532,7 +533,7 @@ def markdown(data):
     lines+=matrix('Mean video stream bitrate (kbit/s)',lambda d:num(d['kbps'],1))
     lines+=['## Interpretation and limits','',
         '- All methods share the same six frozen payloads and 30 fps geometry. Stage 8B supplies original native and CRF 28 scores. '
-        'Stage 9 pilot supplies rotation, spatial HQDN3D, PiP and HEVC controls. All other treatments use H.264 medium CRF 28 and 4:2:0 output.',
+        'Pilot pilot supplies rotation, spatial HQDN3D, PiP and HEVC controls. All other treatments use H.264 medium CRF 28 and 4:2:0 output.',
         '- [TrustMark-Q](https://github.com/adobe/trustmark) uses the official encoder and decoder modules, strength 1, 96 keyed repetition bits '
         'and four zero bits. Signed raw logits are averaged over frames before soft combining. The score measures normalized within-triplet agreement.',
         '- [RivaGAN and DWT-DCT-SVD](https://github.com/ShieldMnt/invisible-watermark) use a fixed keyed XOR on 32 bits. RivaGAN uses the ONNX '

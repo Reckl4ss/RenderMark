@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+_EXP_DIR = str(Path(__file__).resolve().parents[1] / "experiments")
+if _EXP_DIR not in sys.path:
+    sys.path.insert(0, _EXP_DIR)
 
 import numpy as np
 from PIL import Image
@@ -77,7 +82,7 @@ class CompareV2Tests(unittest.TestCase):
             _injected_model=_MockVideoSealModel(),
         )
         frames = np.full((10, 64, 96, 3), 120, dtype=np.uint8)
-        wm_frames, msg = wrapper.embed(frames, key="rick-test")
+        wm_frames, msg = wrapper.embed(frames, key="rendermark-test")
         self.assertEqual(wm_frames.shape, frames.shape)
         self.assertEqual(wm_frames.dtype, np.uint8)
         self.assertEqual(len(msg), 64)

@@ -1,4 +1,4 @@
-"""Stage 9 offline pilot. Run with .venv/bin/python -B experiments/run_stage9_pilot_v9.py."""
+"""Offline pilot. Run with .venv/bin/python -B experiments/run_stress_pilot_v9.py."""
 from __future__ import annotations
 
 import argparse
@@ -622,7 +622,7 @@ def markdown(data):
               f"{len(v['legacy_survived'])} |" for a, v in paired_cases.items() if v["both_neural_failed"]]
     oracle_counts = " and ".join(f"{timing[ORACLE][m]['verified_exact']}/6 for {m}" for m in RM)
     lines = [
-        "# Stage 9 · Offline watermark pilot",
+        "# Pilot · Offline watermark pilot",
         "",
         "Six fixed scenes (three HTML, three Manim), four matched 32-bit payload methods. "
         "Each cell gives **post-ECC bit accuracy · exact 32-bit recovery · detection · detected and exact**. "
@@ -714,11 +714,11 @@ def markdown(data):
         "",
         "Run the following from the repository root to resume or audit.",
         "",
-        "    .venv/bin/python -B experiments/run_stage9_pilot_v9.py",
-        "    .venv/bin/python -B experiments/run_stage9_pilot_v9.py --phase report",
+        "    .venv/bin/python -B experiments/run_stress_pilot_v9.py",
+        "    .venv/bin/python -B experiments/run_stress_pilot_v9.py --phase report",
         "",
         "[Full records](pilot_results_v9.json) · [Environment](env_inventory_v9.json) · "
-        "[Implementation](../run_stage9_pilot_v9.py)",
+        "[Implementation](../run_stress_pilot_v9.py)",
     ]
     return "\n".join(lines) + "\n"
 

@@ -46,7 +46,7 @@ YCBCR_TO_RGB_DELTA = np.linalg.inv(RGB_TO_YCBCR_DELTA)
 class MultiBitPacketConfig:
     """Configuration for RenderMark v3 multi-bit cyclic packet watermarking."""
 
-    key: str = "rick-comp9991-key-v3"
+    key: str = "rendermark-demo-key-v3"
     fps: int = 30
     duration_sec: float = 10.0
     width: int = 1280

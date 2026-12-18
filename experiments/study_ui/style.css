@@ -1,0 +1,70 @@
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+:root { --mint:#a8edda; --base:#181a1f; --ink:#f2f3f5; --grey:#b5bbc6; --border:#414650; --panel:#22252c }
+body { margin:0; background:var(--base); color:var(--ink); font:16px/1.5 system-ui,sans-serif }
+header, .bottom, .tools, header strong, .group { display:flex; align-items:center; gap:10px }
+header { padding:16px 3%; justify-content:space-between; font-size:14px; color:var(--grey) }
+header strong { font-size:17px; letter-spacing:-.04em; color:var(--ink) }
+svg, .eyebrow { color:var(--mint) }
+progress { display:block; width:100%; height:3px; border:0; background:#32353e; accent-color:var(--mint) }
+progress::-webkit-progress-bar { background:#32353e }
+progress::-webkit-progress-value { background:var(--mint) }
+#timeline { flex:1; min-width:50px; margin:0 4px; height:4px }
+#time { font:13px ui-monospace,monospace; color:var(--grey); min-width:85px }
+main { width:94%; max-width:1760px; margin:auto }
+.card { max-width:630px; margin:clamp(24px,8vh,110px) auto; padding:clamp(24px,4vw,48px); border-radius:20px; border:1px solid #393d46; background:var(--panel); box-shadow:0 20px 60px #0002 }
+.eyebrow { font-size:12px; font-weight:650; text-transform:uppercase; letter-spacing:.13em }
+h1, h2 { letter-spacing:-.035em; line-height:1.15 }
+h1 { margin:14px 0 24px; font-size:clamp(32px,4vw,44px) }
+p, #instruction { color:#d2d6de }
+form { display:grid; grid-template-columns:1.2fr 1fr; gap:18px; margin:28px 0 16px }
+label, #certainty strong { font-size:14px; font-weight:550 }
+select, input { display:block; width:100%; padding:12px; border:1px solid var(--border); border-radius:8px; color:inherit; background:var(--base); font:15px system-ui; margin-top:7px; height:48px }
+button, .primary { font:550 14px system-ui; cursor:pointer; color:inherit; background:#2b2f38; padding:10px 17px; border:1px solid var(--border); border-radius:8px; text-decoration:none; transition:background .15s }
+button:hover:enabled { background:#383e49 }
+button:disabled { opacity:.44; cursor:default }
+button[aria-pressed=true], button[aria-pressed=true]:hover { color:var(--mint); background:#263e3b; border-color:var(--mint) }
+.primary { display:inline-block; grid-column:1/-1; padding:14px 24px; border:none; background:var(--mint); color:#12211f; font-size:16px; font-weight:650 }
+.primary:hover:enabled, a.primary:hover { background:#c8fff0 }
+:focus-visible { outline:3px solid #fff; outline-offset:3px }
+small { display:block; color:var(--grey); font-size:13px }
+#trial { padding:clamp(12px,2.5vh,30px) 0 18px; max-width:max(900px, calc((100vh - 385px) * 3.55)); margin:auto }
+h2 { font-size:clamp(19px,2.1vw,30px); margin:5px 0 }
+#instruction { font-size:15px }
+#pair { position:relative; display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:16px 0 6px }
+.viewport { position:relative; overflow:hidden; aspect-ratio:16/9; background:#101114; touch-action:none }
+video, canvas { position:absolute; inset:0; display:block; width:100%; height:100% }
+video { opacity:0; pointer-events:none }
+canvas { transform:scale(var(--zoom,1)); transform-origin:var(--x,50%) var(--y,50%) }
+#loading { position:absolute; inset:0; display:grid; place-items:center; background:var(--base); color:var(--grey) }
+.pick { width:100%; font-size:16px; margin-top:8px }
+kbd { border:1px solid #6d747f; border-radius:4px; margin-right:6px; font:13px ui-monospace,monospace; padding:1px 5px }
+.tools { padding:8px 0 14px; border-bottom:1px solid #363a43; gap:7px }
+.tools button, .group button { padding:7px 12px; font-size:14px }
+#play { min-width:76px }
+.group { gap:4px }
+.bottom { flex-wrap:wrap; margin:14px 0 }
+#certainty { display:flex; align-items:center; flex-wrap:wrap; gap:12px }
+#next { margin-left:auto; min-width:154px }
+#error { color:#ffcaa6; margin:12px 0 }
+#filename { overflow-wrap:anywhere; font-family:monospace }
+@media (max-width:850px) {
+  header { padding:10px 3%; font-size:12px }
+  .tools { flex-wrap:wrap }
+  #pair { gap:6px }
+  #certainty { gap:6px }
+  .tools button, .group button { font-size:13px; padding:8px }
+  .pick { padding:8px 4px }
+  #hint, kbd { display:none }
+  #next { padding:10px 18px }
+}
+@media (max-width:560px) {
+  form { grid-template-columns:1fr }
+  header strong { font-size:14px }
+  #timeline { order:2; flex:1 0 80% }
+  #time { display:none }
+  .tools { gap:4px }
+  #play { min-width:54px }
+  .tools button, .group button { padding:7px 5px; font-size:12px }
+  .tools .group { margin-left:auto }
+}

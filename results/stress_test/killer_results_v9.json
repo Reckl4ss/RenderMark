@@ -34,7 +34,7 @@
       "pip_overlay_crf28",
       "hevc_crf30"
     ],
-    "wrong_keys": "stage9-d-wrong/{scene}/{0..499}, same set over attacks",
+    "wrong_keys": "pilot-wrong/{scene}/{0..499}, same set over attacks",
     "rule": "nearest-rank 99th percentile, round(score,12) > threshold. Native and clean excluded.",
     "trustmark_q": "key-only 3-fold soft agreement over 96 bits, 4 fixed zero bits ignored",
     "rivagan": "known-payload cosine after XOR unmask, raw ONNX responses minus 0.52",
@@ -57,19 +57,19 @@
     ],
     "code": [
       {
-        "path": "run_stage9_killer_v9.py",
+        "path": "run_stress_killer_v9.py",
         "sha256": "416e5175dd3937748cd1f10ec9b8f13a4f7d6a9e3d2a8822495209b642fbd862"
       },
       {
-        "path": "stage9_attacks_v9.py",
+        "path": "stress_attacks_v9.py",
         "sha256": "207ee68e3838e38302c51b6cd9db033a110136c4d4175da5d251e661d074c9d9"
       },
       {
-        "path": "stage9_baselines_v9.py",
+        "path": "stress_baselines_v9.py",
         "sha256": "1c2224e416f56d6e73f12034e01be8cc2ea9ae77271a175d2420a96a123ad9d1"
       },
       {
-        "path": "stage9_download_v9.py",
+        "path": "stress_download_v9.py",
         "sha256": "6c0fe03be06e44059c0e323dab06d69ee148857a10b728e8d38ea6f5a8d376d2"
       }
     ]

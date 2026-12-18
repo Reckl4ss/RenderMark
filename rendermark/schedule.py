@@ -13,7 +13,7 @@ import numpy as np
 class WatermarkConfig:
     """Configuration for dual-channel rendering-aware watermarking."""
 
-    key: str = "rick-comp9991-key-v1"
+    key: str = "rendermark-demo-key-v1"
     fps: int = 30
     duration_sec: float = 5.0
     width: int = 1280

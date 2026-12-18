@@ -1,4 +1,4 @@
-"""Stage 9E offline benchmark. All inference checkpoints are truth-free."""
+"""Blind speed-synchronization offline benchmark. All inference checkpoints are truth-free."""
 
 from __future__ import annotations
 
@@ -373,7 +373,7 @@ def format_report(data):
     g = data["metrics"]["legacy"][CAL[0]]
     cost = data["metrics"]["unified"][MAIN[-1]]
     lines = [
-        "# Stage 9E · Blind speed synchronization",
+        "# Blind speed synchronization",
         "",
         "## Main finding",
         "",

@@ -8,7 +8,7 @@ from functools import lru_cache
 import numpy as np
 from scipy.special import ndtri
 
-from global_features_v8 import global_features
+from experiments.global_features_v8 import global_features
 from . import object_extractor_v6 as obj
 from .extractors import _extract_ch1_signal
 from .hybrid_v7 import GLOBAL_NULL_TRIALS, OBJECT_STRIDE_SCALE, global_key_scores, _global_match

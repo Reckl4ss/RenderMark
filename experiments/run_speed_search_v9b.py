@@ -221,7 +221,7 @@ def markdown(data):
     metrics = data["metrics"]
     speed = metrics[new][CAL[0]]
     lines = [
-        "# Stage 9E · Symmetric pilot calibration (v9b)",
+        "# Symmetric pilot calibration (v9b)",
         "",
         f"At 1.05× the upgraded Unified receiver recovers {speed['exact']}/30 exact messages, "
         f"detects {speed['detected']}/30 and verifies {speed['verified_exact']}/30 "

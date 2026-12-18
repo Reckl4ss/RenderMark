@@ -3,9 +3,15 @@
 from __future__ import annotations
 
 from io import BytesIO
+from pathlib import Path
+import sys
 from types import SimpleNamespace
 from urllib.parse import quote
 import unittest
+
+_EXP_DIR = str(Path(__file__).resolve().parents[1] / "experiments")
+if _EXP_DIR not in sys.path:
+    sys.path.insert(0, _EXP_DIR)
 
 import numpy as np
 from PIL import Image

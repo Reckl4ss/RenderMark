@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1920,height=1080,initial-scale=1" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1920px; height: 1080px; overflow: hidden;
+    background: transparent;
+    font-family: "SF Pro Display", "Helvetica Neue", -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #hud {
+    position: absolute; left: 56px; top: 44px;
+    display: inline-flex; align-items: center; gap: 18px;
+    padding: 13px 26px; border-radius: 999px;
+    background: rgba(18, 16, 26, 0.80);
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.35);
+  }
+  .dashes { display: flex; gap: 8px; align-items: center; }
+  .dash {
+    width: 28px; height: 6px; border-radius: 3px;
+    background: rgba(255, 255, 255, 0.22);
+  }
+  .step-num {
+    font-family: "SF Mono", "Menlo", monospace;
+    font-size: 22px; font-weight: 800; color: #f6b25e;
+  }
+  .step-lbl {
+    font-size: 22px; font-weight: 700; color: #f4f3fa; letter-spacing: 0.01em;
+  }
+  #rm-tag {
+    position: absolute; right: 56px; top: 44px;
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 12px 24px; border-radius: 999px;
+    background: rgba(18, 16, 26, 0.78);
+    border: 1.5px solid rgba(98, 148, 255, 0.32);
+    font-family: "SF Mono", "Menlo", monospace;
+    font-size: 20px; font-weight: 700; color: #c8dbff;
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #34d399; }
+</style>
+</head>
+<body>
+  <div id="hud">
+    <div class="dashes">
+      <div class="dash" id="d0"></div>
+      <div class="dash" id="d1"></div>
+      <div class="dash" id="d2"></div>
+      <div class="dash" id="d3"></div>
+    </div>
+    <span class="step-num" id="snum">1/4</span>
+    <span class="step-lbl" id="slbl">Code-Driven 3D Render</span>
+  </div>
+  <div id="rm-tag">
+    <span class="dot"></span>
+    <span id="rm-txt">RENDERMARK · 32-BIT</span>
+  </div>
+<script>
+const SETS = {
+  v1: [
+    ["1/4", "Code-Driven 3D Render", "#ef8658"],
+    ["2/4", "Inject 32-Bit Temporal Key", "#4a8cff"],
+    ["3/4", "Survive Real-World Attacks", "#f6b64e"],
+    ["4/4", "Zero-Grain Verified · 32/32", "#2ecc86"],
+  ],
+  v2: [
+    ["1/4", "Drop a Single Prompt", "#ef8658"],
+    ["2/4", "Orchestrate 3D Code Scene", "#4a8cff"],
+    ["3/4", "Render & Embed Watermark", "#9e76fa"],
+    ["4/4", "Export Verified 1080p MP4", "#2ecc86"],
+  ],
+};
+window.__setHud = function(mode, t_sec) {
+  const list = SETS[mode] || SETS.v1;
+  let idx = 0;
+  if (t_sec >= 2.40 && t_sec < 5.10) idx = 1;
+  else if (t_sec >= 5.10 && t_sec < 7.80) idx = 2;
+  else if (t_sec >= 7.80) idx = 3;
+  const [num, lbl, col] = list[idx];
+  document.getElementById("snum").textContent = num;
+  document.getElementById("snum").style.color = col;
+  document.getElementById("slbl").textContent = lbl;
+  for (let i = 0; i < 4; i++) {
+    const el = document.getElementById("d" + i);
+    el.style.background = i <= idx ? list[i][2] : "rgba(255,255,255,0.22)";
+    el.style.width = i === idx ? "36px" : "24px";
+  }
+  document.getElementById("rm-txt").textContent = idx === 3 && t_sec >= 8.70 ? "RENDERMARK · 32/32 VERIFIED" : "RENDERMARK · 32-BIT";
+};
+window.__setHud("v1", 0.0);
+</script>
+</body>
+</html>

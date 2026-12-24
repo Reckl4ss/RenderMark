@@ -1,0 +1,815 @@
+{
+  "benchmark_name": "RenderMark Frontier-10 Extended Multi-Engine Benchmark",
+  "frozen_1pct_fpr_cutoff": 2.26622680921,
+  "num_scenes": 10,
+  "engines": {
+    "Blender EEVEE 3D": 6,
+    "Three.js WebGL PBR+GLSL": 3,
+    "HTML5/SVG Swiss Editorial": 0,
+    "Manim CE / Cairo Vector": 1
+  },
+  "total_blind_detected": 80,
+  "total_exact_32bit": 77,
+  "total_evaluations": 80,
+  "detection_rate_pct": 100.0,
+  "exact32_rate_pct": 96.25,
+  "wrong_key_fps": 1,
+  "wrong_key_trials": 50,
+  "mean_psnr_db": 47.07,
+  "min_psnr_db": 45.61,
+  "max_psnr_db": 52.17,
+  "scenes": [
+    {
+      "num": "01",
+      "id": "demo1_tablet_3d",
+      "title": "RenderMark Concept Launch",
+      "engine": "Blender 3D",
+      "engine_group": "Blender EEVEE 3D",
+      "style": "Dark Studio Glass Tablets",
+      "route_mode": "global_adaptive",
+      "payload_hex": "",
+      "ch2_psnr_db": 47.93,
+      "bg_flat_var": null,
+      "detected_count": 8,
+      "exact32_count": 8,
+      "total_conditions": 8,
+      "wrong_key_fps": 0,
+      "wrong_key_trials": 5,
+      "conditions": {
+        "showcase_crf17_audio": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "hevc_crf30": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "rot180_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "hqdn3d_spatial_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "pip_overlay_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "deflicker_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "crop10_480p_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        }
+      }
+    },
+    {
+      "num": "02",
+      "id": "demo2_skyrun_3d",
+      "title": "Xiaoke Sky Run",
+      "engine": "Blender 3D",
+      "engine_group": "Blender EEVEE 3D",
+      "style": "Sunlit Floating Island 3D",
+      "route_mode": "global_adaptive",
+      "payload_hex": "",
+      "ch2_psnr_db": 45.64,
+      "bg_flat_var": null,
+      "detected_count": 8,
+      "exact32_count": 8,
+      "total_conditions": 8,
+      "wrong_key_fps": 0,
+      "wrong_key_trials": 5,
+      "conditions": {
+        "showcase_crf17_audio": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "hevc_crf30": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "rot180_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "hqdn3d_spatial_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "pip_overlay_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "deflicker_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "crop10_480p_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        }
+      }
+    },
+    {
+      "num": "03",
+      "id": "demo3_marble_3d",
+      "title": "Xiaoke Marble Machine",
+      "engine": "Blender 3D",
+      "engine_group": "Blender EEVEE 3D",
+      "style": "Warm Birchwood Kinetic Track",
+      "route_mode": "global_adaptive",
+      "payload_hex": "",
+      "ch2_psnr_db": 45.65,
+      "bg_flat_var": null,
+      "detected_count": 8,
+      "exact32_count": 8,
+      "total_conditions": 8,
+      "wrong_key_fps": 0,
+      "wrong_key_trials": 5,
+      "conditions": {
+        "showcase_crf17_audio": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "hevc_crf30": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "rot180_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "hqdn3d_spatial_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "pip_overlay_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "deflicker_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "crop10_480p_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        }
+      }
+    },
+    {
+      "num": "04",
+      "id": "demo4_calibre_3d",
+      "title": "Optical Calibre 32",
+      "engine": "Blender 3D",
+      "engine_group": "Blender EEVEE 3D",
+      "style": "Obsidian Luxury Horology Macro",
+      "route_mode": "global_adaptive",
+      "payload_hex": "",
+      "ch2_psnr_db": 48.72,
+      "bg_flat_var": null,
+      "detected_count": 8,
+      "exact32_count": 7,
+      "total_conditions": 8,
+      "wrong_key_fps": 0,
+      "wrong_key_trials": 5,
+      "conditions": {
+        "showcase_crf17_audio": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "hevc_crf30": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "rot180_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "hqdn3d_spatial_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "pip_overlay_crf28": {
+          "z_unified": 3.6683,
+          "detected": true,
+          "bit_ok": 18,
+          "branch": "global"
+        },
+        "deflicker_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "crop10_480p_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        }
+      }
+    },
+    {
+      "num": "05",
+      "id": "demo5_stormwake_webgl",
+      "title": "STORMWAKE // Fjord Beacon 32",
+      "engine": "Three.js WebGL",
+      "engine_group": "Three.js WebGL PBR+GLSL",
+      "style": "Stormy Nordic Maritime Game",
+      "route_mode": "global_adaptive",
+      "payload_hex": "a20964c2",
+      "ch2_psnr_db": 47.9,
+      "bg_flat_var": null,
+      "detected_count": 8,
+      "exact32_count": 7,
+      "total_conditions": 8,
+      "wrong_key_fps": 0,
+      "wrong_key_trials": 5,
+      "conditions": {
+        "showcase_crf17_audio": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "hevc_crf30": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "rot180_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "hqdn3d_spatial_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "pip_overlay_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 28,
+          "branch": "global"
+        },
+        "deflicker_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "crop10_480p_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        }
+      }
+    },
+    {
+      "num": "06",
+      "id": "demo6_aerovane_webgl",
+      "title": "AEROVANE // Alpine Relay 32",
+      "engine": "Three.js WebGL",
+      "engine_group": "Three.js WebGL PBR+GLSL",
+      "style": "Golden-Hour Alpine Flight Game",
+      "route_mode": "global_adaptive",
+      "payload_hex": "5e714241",
+      "ch2_psnr_db": 45.7,
+      "bg_flat_var": null,
+      "detected_count": 8,
+      "exact32_count": 8,
+      "total_conditions": 8,
+      "wrong_key_fps": 0,
+      "wrong_key_trials": 5,
+      "conditions": {
+        "showcase_crf17_audio": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "hevc_crf30": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "rot180_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "hqdn3d_spatial_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "pip_overlay_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "deflicker_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "crop10_480p_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        }
+      }
+    },
+    {
+      "num": "07",
+      "id": "demo7_solaris_webgl",
+      "title": "SOLARIS PAVILION // Caustic Gallery 32",
+      "engine": "Three.js WebGL",
+      "engine_group": "Three.js WebGL PBR+GLSL",
+      "style": "Sunlit Travertine & Water Caustics",
+      "route_mode": "global_adaptive",
+      "payload_hex": "ccbe530c",
+      "ch2_psnr_db": 45.61,
+      "bg_flat_var": null,
+      "detected_count": 8,
+      "exact32_count": 7,
+      "total_conditions": 8,
+      "wrong_key_fps": 0,
+      "wrong_key_trials": 5,
+      "conditions": {
+        "showcase_crf17_audio": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "hevc_crf30": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "rot180_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "hqdn3d_spatial_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "pip_overlay_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 14,
+          "branch": "global"
+        },
+        "deflicker_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "crop10_480p_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        }
+      }
+    },
+    {
+      "num": "08",
+      "id": "demo8_lumina_3d",
+      "title": "LUMINA PRISM // Daylight Optical Bench 32",
+      "engine": "Blender 3D",
+      "engine_group": "Blender EEVEE 3D",
+      "style": "High-Key Swiss Alabaster Optical Lab",
+      "route_mode": "global_adaptive",
+      "payload_hex": "cacc8f0f",
+      "ch2_psnr_db": 45.66,
+      "bg_flat_var": null,
+      "detected_count": 8,
+      "exact32_count": 8,
+      "total_conditions": 8,
+      "wrong_key_fps": 0,
+      "wrong_key_trials": 5,
+      "conditions": {
+        "showcase_crf17_audio": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "hevc_crf30": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "rot180_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "hqdn3d_spatial_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "pip_overlay_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "deflicker_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "crop10_480p_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        }
+      }
+    },
+    {
+      "num": "09",
+      "id": "demo9_xiaoke_3d",
+      "title": "XIAOKE ATELIER 3D // Bauhaus Letterpress Studio",
+      "engine": "Blender 3D",
+      "engine_group": "Blender EEVEE 3D",
+      "style": "Tactile Bauhaus 3D Printmaker Diorama",
+      "route_mode": "global_adaptive",
+      "payload_hex": "2a615397",
+      "ch2_psnr_db": 45.7,
+      "bg_flat_var": null,
+      "detected_count": 8,
+      "exact32_count": 8,
+      "total_conditions": 8,
+      "wrong_key_fps": 0,
+      "wrong_key_trials": 5,
+      "conditions": {
+        "showcase_crf17_audio": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "hevc_crf30": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "rot180_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "hqdn3d_spatial_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "pip_overlay_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "deflicker_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        },
+        "crop10_480p_crf28": {
+          "z_unified": 3.8419,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "global"
+        }
+      }
+    },
+    {
+      "num": "10",
+      "id": "demo10_spectral_manim",
+      "title": "SPECTRAL FLOW // Eigen-Manifold Symphony",
+      "engine": "Manim/Cairo",
+      "engine_group": "Manim CE / Cairo Vector",
+      "style": "Obsidian Mathematical Cinema",
+      "route_mode": "object_zero_mean",
+      "payload_hex": "4b565882",
+      "ch2_psnr_db": 52.17,
+      "bg_flat_var": 6.1e-05,
+      "detected_count": 8,
+      "exact32_count": 8,
+      "total_conditions": 8,
+      "wrong_key_fps": 1,
+      "wrong_key_trials": 5,
+      "conditions": {
+        "showcase_crf17_audio": {
+          "z_unified": 3.2972,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "object"
+        },
+        "crf28": {
+          "z_unified": 3.2972,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "object"
+        },
+        "hevc_crf30": {
+          "z_unified": 3.2972,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "object"
+        },
+        "rot180_crf28": {
+          "z_unified": 3.2972,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "object"
+        },
+        "hqdn3d_spatial_crf28": {
+          "z_unified": 3.2972,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "object"
+        },
+        "pip_overlay_crf28": {
+          "z_unified": 3.2972,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "object"
+        },
+        "deflicker_crf28": {
+          "z_unified": 3.2972,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "object"
+        },
+        "crop10_480p_crf28": {
+          "z_unified": 3.2972,
+          "detected": true,
+          "bit_ok": 32,
+          "branch": "object"
+        }
+      }
+    }
+  ],
+  "fig1_purity_comparison": {
+    "demo09_atlas_html": {
+      "description": "Bright Swiss Editorial (HTML/SVG)",
+      "frame_idx": 38,
+      "methods": {
+        "rendermark": {
+          "psnr_db": 51.83,
+          "flat_var": 0.0,
+          "bg_dtlab": 0.072399,
+          "bg_max_abs_delta": 3
+        },
+        "videoseal": {
+          "psnr_db": 48.3,
+          "flat_var": 0.016855,
+          "bg_dtlab": 0.000337,
+          "bg_max_abs_delta": 4
+        },
+        "pixelseal": {
+          "psnr_db": 50.3,
+          "flat_var": 0.029681,
+          "bg_dtlab": 2.8e-05,
+          "bg_max_abs_delta": 4
+        },
+        "trustmark_q": {
+          "psnr_db": 43.38,
+          "flat_var": 0.151572,
+          "bg_dtlab": 0.002343,
+          "bg_max_abs_delta": 21
+        }
+      }
+    },
+    "demo07_solaris_webgl": {
+      "description": "Sunlit Travertine Gallery (Three.js WebGL)",
+      "frame_idx": 38,
+      "methods": {
+        "rendermark": {
+          "psnr_db": 45.63,
+          "flat_var": 0.898861,
+          "bg_dtlab": 0.870968,
+          "bg_max_abs_delta": 3
+        },
+        "videoseal": {
+          "psnr_db": 45.28,
+          "flat_var": 0.609383,
+          "bg_dtlab": 0.000961,
+          "bg_max_abs_delta": 5
+        },
+        "pixelseal": {
+          "psnr_db": 46.55,
+          "flat_var": 0.39624,
+          "bg_dtlab": 0.002773,
+          "bg_max_abs_delta": 4
+        },
+        "trustmark_q": {
+          "psnr_db": 40.45,
+          "flat_var": 5.922285,
+          "bg_dtlab": 0.008908,
+          "bg_max_abs_delta": 21
+        }
+      }
+    },
+    "demo08_lumina_3d": {
+      "description": "Daylight Alabaster Optical Bench (Blender 3D)",
+      "frame_idx": 40,
+      "methods": {
+        "rendermark": {
+          "psnr_db": 45.63,
+          "flat_var": 0.673502,
+          "bg_dtlab": 0.667395,
+          "bg_max_abs_delta": 3
+        },
+        "videoseal": {
+          "psnr_db": 49.67,
+          "flat_var": 0.143922,
+          "bg_dtlab": 0.000576,
+          "bg_max_abs_delta": 5
+        },
+        "pixelseal": {
+          "psnr_db": 51.02,
+          "flat_var": 0.143839,
+          "bg_dtlab": 0.000338,
+          "bg_max_abs_delta": 6
+        },
+        "trustmark_q": {
+          "psnr_db": 42.78,
+          "flat_var": 2.019205,
+          "bg_dtlab": 0.001021,
+          "bg_max_abs_delta": 18
+        }
+      }
+    },
+    "demo10_spectral_manim": {
+      "description": "Obsidian Eigen-Manifold (Manim/Cairo)",
+      "frame_idx": 122,
+      "methods": {
+        "rendermark": {
+          "psnr_db": 52.15,
+          "flat_var": 0.0,
+          "bg_dtlab": 0.133889,
+          "bg_max_abs_delta": 3
+        },
+        "videoseal": {
+          "psnr_db": 46.26,
+          "flat_var": 0.051163,
+          "bg_dtlab": 0.000244,
+          "bg_max_abs_delta": 4
+        },
+        "pixelseal": {
+          "psnr_db": 47.33,
+          "flat_var": 0.049768,
+          "bg_dtlab": 0.000122,
+          "bg_max_abs_delta": 4
+        },
+        "trustmark_q": {
+          "psnr_db": 43.7,
+          "flat_var": 0.145943,
+          "bg_dtlab": 0.001625,
+          "bg_max_abs_delta": 13
+        }
+      }
+    }
+  }
+}

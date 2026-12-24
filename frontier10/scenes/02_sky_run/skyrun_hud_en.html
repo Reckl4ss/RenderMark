@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1920,height=1080,initial-scale=1" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1920px; height: 1080px; overflow: hidden; background: transparent;
+    font-family: "SF Pro Display", "Helvetica Neue", -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #hud-l {
+    position: absolute; left: 52px; top: 42px;
+    display: inline-flex; align-items: center; gap: 16px;
+    padding: 12px 24px; border-radius: 999px;
+    background: rgba(20, 26, 44, 0.78);
+    border: 2px solid rgba(255, 255, 255, 0.24);
+    box-shadow: 0 12px 32px rgba(18, 28, 56, 0.28);
+  }
+  .tag-dot { width: 12px; height: 12px; border-radius: 50%; background: #ff8c5a; }
+  .title { font-size: 21px; font-weight: 800; color: #ffffff; letter-spacing: 0.04em; }
+  .sep { color: rgba(255,255,255,0.32); }
+  .sub { font-family: "SF Mono", "Menlo", monospace; font-size: 19px; font-weight: 700; color: #a8cbff; }
+
+  #hud-r {
+    position: absolute; right: 52px; top: 42px;
+    display: inline-flex; align-items: center; gap: 16px;
+    padding: 12px 26px; border-radius: 999px;
+    background: rgba(20, 26, 44, 0.80);
+    border: 2px solid rgba(92, 162, 255, 0.42);
+    box-shadow: 0 12px 32px rgba(18, 28, 56, 0.28);
+    font-family: "SF Mono", "Menlo", monospace;
+  }
+  .gem { width: 16px; height: 16px; transform: rotate(45deg); border-radius: 3px; background: #ffb844; }
+  .cnt { font-size: 24px; font-weight: 900; color: #ffffff; }
+  .cnt span { color: #ffb844; }
+  .ok-pill {
+    padding: 4px 14px; border-radius: 999px; background: #22c580; color: #fff;
+    font-size: 18px; font-weight: 800; display: none;
+  }
+</style>
+</head>
+<body>
+  <div id="hud-l">
+    <span class="tag-dot"></span>
+    <span class="title">XIAOKE SKY RUN</span>
+    <span class="sep">|</span>
+    <span class="sub" id="stage-txt">3D GAMEPLAY · RENDERMARK</span>
+  </div>
+  <div id="hud-r">
+    <span class="gem"></span>
+    <span class="cnt">BITS <span id="bval">00</span> / 32</span>
+    <span class="ok-pill" id="okp">VERIFIED</span>
+  </div>
+<script>
+const C_TIMES = [0.85, 1.28, 1.70, 2.12, 3.22, 3.50, 3.78, 4.06, 4.34, 5.42, 5.85, 6.50, 7.25, 7.70, 8.15];
+window.__setSkyHud = function(t_sec) {
+  let n = 0;
+  for (const ct of C_TIMES) if (t_sec >= ct) n++;
+  const bits = t_sec >= 8.65 ? 32 : Math.min(31, Math.round((n / C_TIMES.length) * 31));
+  document.getElementById("bval").textContent = String(bits).padStart(2, "0");
+  document.getElementById("okp").style.display = t_sec >= 8.65 ? "inline-block" : "none";
+  let st = "3D SKY RUNWAY";
+  if (t_sec >= 2.85 && t_sec < 5.05) st = "MEGA SPRING BOOST";
+  else if (t_sec >= 5.05 && t_sec < 7.90) st = "ATTACK GATE DODGE";
+  else if (t_sec >= 7.90) st = "32/32 BLIND VERIFIED";
+  document.getElementById("stage-txt").textContent = st;
+};
+window.__setSkyHud(0.0);
+</script>
+</body>
+</html>

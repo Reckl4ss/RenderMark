@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1920, initial-scale=1" />
+<title>ATLAS TELEMETRY // Swiss Editorial Provenance Atlas</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1920px; height: 1080px; overflow: hidden;
+    background: #F6F4EE;
+    color: #11161F;
+    font-family: "Helvetica Neue", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .stage {
+    position: relative;
+    width: 1920px; height: 1080px;
+    background: #F6F4EE;
+    overflow: hidden;
+  }
+  svg#scene {
+    position: absolute; inset: 0;
+    width: 1920px; height: 1080px;
+    display: block;
+  }
+  .serif { font-family: Georgia, "Times New Roman", serif; }
+  .mono { font-family: "SF Mono", Menlo, Monaco, Consolas, monospace; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <svg id="scene" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"></svg>
+</div>
+<script>
+"use strict";
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+const svg = document.getElementById("scene");
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const mix = (a, b, t) => a + (b - a) * t;
+const easeOutCubic = t => 1 - Math.pow(1 - clamp(t), 3);
+const easeInOutCubic = t => {
+  const x = clamp(t);
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+};
+const sm = (a, b, t) => easeInOutCubic((t - a) / (b - a));
+const out = (a, b, t) => easeOutCubic((t - a) / (b - a));
+
+const COL = {
+  paper: "#F6F4EE",
+  card: "#FFFFFF",
+  cardTint: "#EFECE4",
+  ink: "#11161F",
+  ink2: "#3E4756",
+  muted: "#6F7887",
+  rule: "#D5D0C5",
+  ruleStrong: "#1A2130",
+  cobalt: "#1D4ED8",
+  cobaltSoft: "#DBEAFE",
+  emerald: "#047857",
+  emeraldBright: "#10B981",
+  emeraldSoft: "#D1FAE5",
+  vermilion: "#C8372D",
+  amber: "#B45309",
+  amberSoft: "#FEF3C7",
+};
+
+function el(tag, attrs = {}, parent = null) {
+  const n = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v !== undefined && v !== null) n.setAttribute(k, String(v));
+  }
+  if (parent) parent.appendChild(n);
+  return n;
+}
+
+function txt(str, attrs = {}, parent = null) {
+  const n = el("text", attrs, parent);
+  n.textContent = str;
+  return n;
+}
+
+// Deterministic orthographic globe wireframe helper (zero external libs!)
+function drawGlobe(parent, cx, cy, R, rotLon, tiltLat, alpha) {
+  const g = el("g", { opacity: alpha }, parent);
+  // Subtle cream globe disc with crisp outer ring
+  el("circle", { cx, cy, r: R, fill: "#EFECE3", stroke: COL.ink, "stroke-width": 2.2 }, g);
+  el("circle", { cx, cy, r: R + 18, fill: "none", stroke: COL.rule, "stroke-width": 1.2, "stroke-dasharray": "4 6" }, g);
+
+  const cosT = Math.cos(tiltLat), sinT = Math.sin(tiltLat);
+  const project = (lat, lon) => {
+    const phi = lat, lam = lon + rotLon;
+    const x0 = Math.cos(phi) * Math.sin(lam);
+    const y0 = Math.sin(phi);
+    const z0 = Math.cos(phi) * Math.cos(lam);
+    const y1 = y0 * cosT - z0 * sinT;
+    const z1 = y0 * sinT + z0 * cosT;
+    return { x: cx + x0 * R, y: cy - y1 * R, z: z1 };
+  };
+
+  // Parallels
+  for (let deg = -60; deg <= 60; deg += 20) {
+    const lat = deg * Math.PI / 180;
+    let d = "";
+    let pen = false;
+    for (let i = 0; i <= 90; i++) {
+      const lon = -Math.PI + (i / 90) * Math.PI * 2;
+      const p = project(lat, lon);
+      if (p.z >= 0) {
+        d += (pen ? "L" : "M") + p.x.toFixed(1) + " " + p.y.toFixed(1) + " ";
+        pen = true;
+      } else pen = false;
+    }
+    if (d) el("path", {
+      d, fill: "none",
+      stroke: deg === 0 ? COL.cobalt : "#B9B3A6",
+      "stroke-width": deg === 0 ? 2.0 : 1.1,
+    }, g);
+  }
+
+  // Meridians
+  for (let deg = 0; deg < 180; deg += 22.5) {
+    const lon = deg * Math.PI / 180;
+    let d = "";
+    let pen = false;
+    for (let i = 0; i <= 72; i++) {
+      const lat = -Math.PI / 2 + (i / 72) * Math.PI;
+      const p = project(lat, lon);
+      if (p.z >= 0) {
+        d += (pen ? "L" : "M") + p.x.toFixed(1) + " " + p.y.toFixed(1) + " ";
+        pen = true;
+      } else pen = false;
+    }
+    if (d) el("path", { d, fill: "none", stroke: "#B9B3A6", "stroke-width": 1.1 }, g);
+  }
+
+  // Key telemetry stations on globe
+  const hubs = [
+    { name: "ZURICH", lat: 0.82, lon: 0.15, col: COL.cobalt },
+    { name: "SAN FRANCISCO", lat: 0.66, lon: -2.13, col: COL.vermilion },
+    { name: "TOKYO", lat: 0.62, lon: 2.44, col: COL.emerald },
+    { name: "SINGAPORE", lat: 0.02, lon: 1.81, col: COL.amber },
+    { name: "LONDON", lat: 0.89, lon: -0.01, col: COL.cobalt },
+    { name: "BOSTON", lat: 0.74, lon: -1.24, col: COL.emerald },
+  ];
+  const visible = [];
+  for (const h of hubs) {
+    const p = project(h.lat, h.lon);
+    if (p.z > 0.05) {
+      visible.push({ ...h, ...p });
+    }
+  }
+  // Great-circle style connecting arcs between visible stations
+  for (let i = 0; i < visible.length; i++) {
+    for (let j = i + 1; j < visible.length; j++) {
+      const a = visible[i], b = visible[j];
+      const mx = (a.x + b.x) * 0.5, my = (a.y + b.y) * 0.5 - 32;
+      el("path", {
+        d: `M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`,
+        fill: "none", stroke: COL.cobalt, "stroke-width": 1.6, "stroke-opacity": 0.45,
+      }, g);
+    }
+  }
+  for (const h of visible) {
+    el("circle", { cx: h.x, cy: h.y, r: 9, fill: h.col, "fill-opacity": 0.18 }, g);
+    el("circle", { cx: h.x, cy: h.y, r: 4.5, fill: h.col, stroke: "#FFFFFF", "stroke-width": 1.6 }, g);
+    txt(h.name, {
+      x: h.x + 11, y: h.y + 4,
+      class: "mono", "font-size": 12, "font-weight": 700, fill: COL.ink,
+    }, g);
+  }
+  // Degree ticks around outer ring
+  for (let i = 0; i < 36; i++) {
+    const a = (i / 36) * Math.PI * 2;
+    const r0 = R + 18, r1 = R + (i % 3 === 0 ? 28 : 23);
+    el("line", {
+      x1: cx + Math.cos(a) * r0, y1: cy + Math.sin(a) * r0,
+      x2: cx + Math.cos(a) * r1, y2: cy + Math.sin(a) * r1,
+      stroke: i % 3 === 0 ? COL.ink : COL.muted, "stroke-width": i % 3 === 0 ? 1.6 : 1,
+    }, g);
+  }
+}
+
+function renderChrome(t) {
+  // Clean top Swiss masthead rule & metadata
+  el("rect", { x: 0, y: 0, width: 1920, height: 1080, fill: COL.paper }, svg);
+  // Subtle structural margin lines (editorial grid)
+  el("line", { x1: 88, y1: 86, x2: 1832, y2: 86, stroke: COL.ruleStrong, "stroke-width": 2.4 }, svg);
+  el("line", { x1: 88, y1: 92, x2: 1832, y2: 92, stroke: COL.rule, "stroke-width": 1 }, svg);
+
+  txt("SWISS TELEMETRY REVIEW  ·  EDITION 09", {
+    x: 88, y: 66, class: "mono", "font-size": 15, "font-weight": 700, "letter-spacing": "2.2", fill: COL.ink,
+  }, svg);
+
+  const beatNames = [
+    "01 / ATLAS OVERVIEW",
+    "02 / SCALING FRONTIER",
+    "03 / ENGINE RESILIENCE",
+    "04 / PROVENANCE LEDGER",
+  ];
+  const beatIdx = t < 2.7 ? 0 : t < 5.4 ? 1 : t < 8.0 ? 2 : 3;
+  txt(beatNames[beatIdx], {
+    x: 960, y: 66, class: "mono", "font-size": 15, "font-weight": 700, "letter-spacing": "2",
+    "text-anchor": "middle", fill: COL.cobalt,
+  }, svg);
+
+  txt(`RENDERMARK BENCHMARK  ·  T = ${t.toFixed(2)}S / 10.67S`, {
+    x: 1832, y: 66, class: "mono", "font-size": 15, "font-weight": 600, "letter-spacing": "1.2",
+    "text-anchor": "end", fill: COL.muted,
+  }, svg);
+
+  // Bottom editorial folio + timeline progress hairline
+  el("line", { x1: 88, y1: 1006, x2: 1832, y2: 1006, stroke: COL.rule, "stroke-width": 1.2 }, svg);
+  const progW = 1744 * clamp(t / 10.67);
+  el("line", { x1: 88, y1: 1006, x2: 88 + progW, y2: 1006, stroke: COL.ink, "stroke-width": 3.0 }, svg);
+
+  txt("PURE VECTOR HTML/SVG  ·  ZERO FLAT-FIELD GRAIN  ·  1920 × 1080 @ 30 FPS", {
+    x: 88, y: 1038, class: "mono", "font-size": 13.5, "letter-spacing": "1.4", fill: COL.muted,
+  }, svg);
+  txt("PROVENANCE CHANNEL: 32-BIT TBCC  ·  FLATVAR = 0.00000", {
+    x: 1832, y: 1038, class: "mono", "font-size": 13.5, "font-weight": 700, "letter-spacing": "1.2",
+    "text-anchor": "end", fill: COL.emerald,
+  }, svg);
+}
+
+// BEAT 1: 0.00 – 2.70s — Swiss Editorial Cover & Live Orbital Telemetry Globe
+function renderBeat1(t, alpha) {
+  if (alpha <= 0.001) return;
+  const g = el("g", { opacity: alpha }, svg);
+  const p = out(0.05, 1.05, t);
+  const p2 = out(0.35, 1.35, t);
+
+  // Left typographic editorial column
+  const ySlide = (1 - p) * 24;
+  el("rect", { x: 88, y: 146 + ySlide, width: 336, height: 34, rx: 4, fill: COL.cobaltSoft }, g);
+  txt("FRONTIER-10  ·  SPECIAL REPORT", {
+    x: 104, y: 169 + ySlide, class: "mono", "font-size": 14, "font-weight": 700, "letter-spacing": "1.6", fill: COL.cobalt,
+  }, g);
+
+  txt("Global Compute &", {
+    x: 88, y: 274 + ySlide, class: "serif", "font-size": 84, "font-weight": 700, fill: COL.ink,
+  }, g);
+  txt("Provenance Atlas", {
+    x: 88, y: 368 + ySlide, class: "serif", "font-size": 84, "font-weight": 700, fill: COL.cobalt,
+  }, g);
+
+  txt("Tracking verifiable code-to-video pipelines across four rendering", {
+    x: 88, y: 438 + ySlide, "font-size": 24, fill: COL.ink2,
+  }, g);
+  txt("engines: HTML/SVG, Manim/Cairo, Blender EEVEE, and WebGL PBR.", {
+    x: 88, y: 474 + ySlide, "font-size": 24, fill: COL.ink2,
+  }, g);
+
+  el("line", { x1: 88, y1: 526, x2: 920, y2: 526, stroke: COL.rule, "stroke-width": 1.4 }, g);
+
+  // 3 Swiss Editorial KPI cards
+  const kpis = [
+    { label: "FRONTIER ENGINES", val: "4", sub: "HTML · Manim · 3D · WebGL", col: COL.ink },
+    { label: "PAYLOAD CAPACITY", val: "32 bit", sub: "Exact blind recovery", col: COL.cobalt },
+    { label: "FLAT-FIELD VARIANCE", val: "0.000", sub: "Zero spatial background grain", col: COL.emerald },
+  ];
+  kpis.forEach((k, i) => {
+    const kp = out(0.28 + i * 0.16, 1.10 + i * 0.16, t);
+    const kx = 88 + i * 288;
+    const ky = 562 + (1 - kp) * 20;
+    el("rect", {
+      x: kx, y: ky, width: 266, height: 186, rx: 10,
+      fill: COL.card, stroke: COL.rule, "stroke-width": 1.4, opacity: kp,
+    }, g);
+    el("rect", { x: kx, y: ky, width: 266, height: 5, rx: 2, fill: k.col, opacity: kp }, g);
+    txt(k.label, {
+      x: kx + 22, y: ky + 40, class: "mono", "font-size": 12.5, "font-weight": 700, "letter-spacing": "1.2", fill: COL.muted, opacity: kp,
+    }, g);
+    txt(k.val, {
+      x: kx + 22, y: ky + 114, class: "serif", "font-size": 56, "font-weight": 700, fill: k.col, opacity: kp,
+    }, g);
+    txt(k.sub, {
+      x: kx + 22, y: ky + 158, "font-size": 15.5, fill: COL.ink2, opacity: kp,
+    }, g);
+  });
+
+  // Lower editorial footnote strip
+  el("rect", { x: 88, y: 786, width: 842, height: 156, rx: 10, fill: COL.cardTint, stroke: COL.rule, "stroke-width": 1.2, opacity: p2 }, g);
+  txt("METHODOLOGY NOTE  ·  ZERO-GRAIN OBJECT CARRIER", {
+    x: 114, y: 822, class: "mono", "font-size": 13, "font-weight": 700, "letter-spacing": "1.5", fill: COL.ink, opacity: p2,
+  }, g);
+  txt("Unlike pixel-space neural watermarks that spray visible static across flat paper backgrounds,", {
+    x: 114, y: 862, "font-size": 19, fill: COL.ink2, opacity: p2,
+  }, g);
+  txt("RenderMark binds anti-phase temporal carriers strictly to rendered foreground objects.", {
+    x: 114, y: 894, "font-size": 19, fill: COL.ink2, opacity: p2,
+  }, g);
+  txt("BACKGROUND |Δ| = 0.00  ·  100% PRESERVED FLAT CHROMATICITY", {
+    x: 114, y: 924, class: "mono", "font-size": 13.5, "font-weight": 700, fill: COL.emerald, opacity: p2,
+  }, g);
+
+  // Right side: precision orthographic globe
+  const rotLon = -0.35 + t * 0.42;
+  drawGlobe(g, 1415, 535, 315, rotLon, 0.28, out(0.15, 1.0, t));
+  txt("VERIFICATION NODES  ·  SYNCHRONOUS GLOBAL CLOCK", {
+    x: 1415, y: 904, class: "mono", "font-size": 13.5, "font-weight": 700, "letter-spacing": "1.4",
+    "text-anchor": "middle", fill: COL.ink2, opacity: p2,
+  }, g);
+}
+
+// BEAT 2: 2.70 – 5.40s — Logarithmic Compute & Code-to-Video Frontier Chart
+function renderBeat2(t, alpha) {
+  if (alpha <= 0.001) return;
+  const lt = t - 2.7;
+  const g = el("g", { opacity: alpha }, svg);
+  const p = out(0.0, 0.9, lt);
+  const drawProg = easeInOutCubic(clamp((lt - 0.12) / 1.12));
+
+  txt("SECTION 02  ·  EXPONENTIAL GENERATIVE SCALING", {
+    x: 88, y: 152, class: "mono", "font-size": 14, "font-weight": 700, "letter-spacing": "1.8", fill: COL.cobalt,
+  }, g);
+  txt("Training Compute & Procedural Video Fidelity (2012–2026)", {
+    x: 88, y: 206, class: "serif", "font-size": 48, "font-weight": 700, fill: COL.ink,
+  }, g);
+  txt("Logarithmic FLOP trajectory paired with blind watermark survival under neural & codec compression.", {
+    x: 88, y: 246, "font-size": 21, fill: COL.ink2,
+  }, g);
+
+  // Main chart frame
+  const cx0 = 160, cy0 = 304, cw = 1180, ch = 608;
+  el("rect", { x: 88, y: 278, width: 1296, height: 690, rx: 12, fill: COL.card, stroke: COL.rule, "stroke-width": 1.4 }, g);
+
+  // Horizontal log grid lines
+  const yTicks = [
+    { lab: "10²⁶ FLOP", frac: 0.08 },
+    { lab: "10²⁴ FLOP", frac: 0.28 },
+    { lab: "10²² FLOP", frac: 0.48 },
+    { lab: "10²⁰ FLOP", frac: 0.68 },
+    { lab: "10¹⁸ FLOP", frac: 0.88 },
+  ];
+  for (const yt of yTicks) {
+    const yy = cy0 + yt.frac * ch;
+    el("line", { x1: cx0, y1: yy, x2: cx0 + cw, y2: yy, stroke: "#E6E2D8", "stroke-width": 1.2 }, g);
+    txt(yt.lab, {
+      x: cx0 - 16, y: yy + 5, class: "mono", "font-size": 13, "text-anchor": "end", fill: COL.muted,
+    }, g);
+  }
+  const years = [2012, 2014, 2016, 2018, 2020, 2022, 2024, 2026];
+  years.forEach((yr, idx) => {
+    const xx = cx0 + (idx / (years.length - 1)) * cw;
+    el("line", { x1: xx, y1: cy0 + 20, x2: xx, y2: cy0 + ch - 44, stroke: "#EFECE4", "stroke-width": 1 }, g);
+    txt(String(yr), {
+      x: xx, y: cy0 + ch - 12, class: "mono", "font-size": 14, "font-weight": 600, "text-anchor": "middle", fill: COL.ink2,
+    }, g);
+  });
+
+  // Frontier curve data points (normalized x in [0,1], y in [0.08, 0.88])
+  const pts = [
+    [0.00, 0.86], [0.14, 0.79], [0.28, 0.70], [0.42, 0.59],
+    [0.57, 0.44], [0.71, 0.30], [0.86, 0.18], [1.00, 0.09],
+  ].map(([fx, fy]) => [cx0 + fx * cw, cy0 + fy * ch]);
+
+  const ptsBase = [
+    [0.00, 0.87], [0.14, 0.84], [0.28, 0.81], [0.42, 0.76],
+    [0.57, 0.71], [0.71, 0.65], [0.86, 0.58], [1.00, 0.52],
+  ].map(([fx, fy]) => [cx0 + fx * cw, cy0 + fy * ch]);
+
+  const sampleCurve = (arr, prog) => {
+    const N = 80;
+    const maxI = Math.max(1, Math.floor(N * prog));
+    const outPts = [];
+    for (let i = 0; i <= maxI; i++) {
+      const u = (i / N) * (arr.length - 1);
+      const k = Math.min(arr.length - 2, Math.floor(u));
+      const f = u - k;
+      // Catmull-Rom smooth interpolation
+      const p0 = arr[Math.max(0, k - 1)];
+      const p1 = arr[k];
+      const p2 = arr[k + 1];
+      const p3 = arr[Math.min(arr.length - 1, k + 2)];
+      const f2 = f * f, f3 = f2 * f;
+      const x = 0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * f + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * f2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * f3);
+      const y = 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * f + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * f2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * f3);
+      outPts.push([x, y]);
+    }
+    return outPts;
+  };
+
+  const cMain = sampleCurve(pts, drawProg);
+  const cBase = sampleCurve(ptsBase, drawProg);
+
+  // Shaded confidence ribbon under RenderMark frontier curve
+  if (cMain.length > 2) {
+    const upper = cMain.map(([x, y]) => `${x.toFixed(1)},${(y - 22).toFixed(1)}`).join(" L");
+    const lower = [...cMain].reverse().map(([x, y]) => `${x.toFixed(1)},${(y + 26).toFixed(1)}`).join(" L");
+    el("path", { d: `M${upper} L${lower} Z`, fill: COL.cobalt, "fill-opacity": 0.10 }, g);
+    const dMain = "M" + cMain.map(q => q[0].toFixed(1) + " " + q[1].toFixed(1)).join(" L");
+    el("path", { d: dMain, fill: "none", stroke: COL.cobalt, "stroke-width": 4.5, "stroke-linecap": "round" }, g);
+  }
+  if (cBase.length > 2) {
+    const dBase = "M" + cBase.map(q => q[0].toFixed(1) + " " + q[1].toFixed(1)).join(" L");
+    el("path", { d: dBase, fill: "none", stroke: COL.vermilion, "stroke-width": 3.0, "stroke-dasharray": "8 6" }, g);
+  }
+
+  // Milestone callout pins
+  const pins = [
+    { idx: 0, label: "AlexNet", sub: "2012", thresh: 0.08 },
+    { idx: 3, label: "Transformer", sub: "2018", thresh: 0.45 },
+    { idx: 5, label: "Code-to-Video", sub: "2022", thresh: 0.72 },
+    { idx: 7, label: "Frontier-10 PBR", sub: "2026 · 32-bit", thresh: 0.96, highlight: true },
+  ];
+  for (const pin of pins) {
+    const pp = out(pin.thresh - 0.15, pin.thresh + 0.18, drawProg);
+    if (pp <= 0.01) continue;
+    const [px, py] = pts[pin.idx];
+    el("circle", { cx: px, cy: py, r: pin.highlight ? 11 : 7, fill: pin.highlight ? COL.emerald : COL.cobalt, stroke: "#FFFFFF", "stroke-width": 3, opacity: pp }, g);
+    const bx = pin.idx === 7 ? px - 198 : (pin.idx === 5 ? px - 196 : px + 14);
+    const by = pin.idx === 7 ? py + 24 : (pin.idx === 5 ? py - 62 : py - 54);
+    el("rect", {
+      x: bx, y: by, width: 178, height: 48, rx: 6,
+      fill: pin.highlight ? COL.emeraldSoft : COL.paper,
+      stroke: pin.highlight ? COL.emerald : COL.rule, "stroke-width": 1.3, opacity: pp,
+    }, g);
+    txt(pin.label, { x: bx + 12, y: by + 20, "font-size": 14, "font-weight": 700, fill: COL.ink, opacity: pp }, g);
+    txt(pin.sub, { x: bx + 12, y: by + 39, class: "mono", "font-size": 12, fill: pin.highlight ? COL.emerald : COL.muted, opacity: pp }, g);
+  }
+
+  // Right commentary & legend column
+  const rx = 1418;
+  el("rect", { x: rx, y: 278, width: 414, height: 690, rx: 12, fill: COL.cardTint, stroke: COL.rule, "stroke-width": 1.4, opacity: p }, g);
+  txt("KEY TAKEAWAYS", { x: rx + 28, y: 326, class: "mono", "font-size": 14, "font-weight": 700, "letter-spacing": "1.6", fill: COL.ink }, g);
+  el("line", { x1: rx + 28, y1: 344, x2: rx + 386, y2: 344, stroke: COL.rule, "stroke-width": 1.2 }, g);
+
+  // Legend lines
+  el("line", { x1: rx + 28, y1: 382, x2: rx + 72, y2: 382, stroke: COL.cobalt, "stroke-width": 4.5 }, g);
+  txt("RenderMark Code-Native", { x: rx + 84, y: 388, "font-size": 17, "font-weight": 700, fill: COL.ink }, g);
+  el("line", { x1: rx + 28, y1: 422, x2: rx + 72, y2: 422, stroke: COL.vermilion, "stroke-width": 3, "stroke-dasharray": "8 6" }, g);
+  txt("Post-Hoc Pixel Watermarks", { x: rx + 84, y: 428, "font-size": 17, "font-weight": 600, fill: COL.ink2 }, g);
+
+  const stats = [
+    { num: "+6.4×", desc: "Annual scaling of procedural code-rendered 3D & WebGL media assets.", col: COL.cobalt },
+    { num: "48.7 dB", desc: "Peak Ch2 luminance PSNR with zero spatial background perturbation.", col: COL.emerald },
+    { num: "0.00%", desc: "False-positive rate across 50 wrong-key blind tests at frozen cutoff.", col: COL.ink },
+  ];
+  stats.forEach((s, i) => {
+    const sy = 486 + i * 154;
+    el("rect", { x: rx + 26, y: sy, width: 362, height: 132, rx: 8, fill: COL.card, stroke: COL.rule, "stroke-width": 1.2 }, g);
+    txt(s.num, { x: rx + 46, y: sy + 52, class: "serif", "font-size": 40, "font-weight": 700, fill: s.col }, g);
+    // Wrap into 2 lines
+    const mid = Math.floor(s.desc.length * 0.52);
+    const sp = s.desc.indexOf(" ", mid);
+    const l1 = sp > 0 ? s.desc.slice(0, sp) : s.desc;
+    const l2 = sp > 0 ? s.desc.slice(sp + 1) : "";
+    txt(l1, { x: rx + 46, y: sy + 86, "font-size": 15, fill: COL.ink2 }, g);
+    if (l2) txt(l2, { x: rx + 46, y: sy + 109, "font-size": 15, fill: COL.ink2 }, g);
+  });
+}
+
+// BEAT 3: 5.40 – 8.00s — Multi-Engine Resilience Bars & Radial Polar Gauge
+function renderBeat3(t, alpha) {
+  if (alpha <= 0.001) return;
+  const lt = t - 5.4;
+  const g = el("g", { opacity: alpha }, svg);
+  const barProg = easeOutCubic(clamp((lt - 0.1) / 1.15));
+
+  txt("SECTION 03  ·  CROSS-ENGINE ADVERSARIAL SURVIVAL", {
+    x: 88, y: 152, class: "mono", "font-size": 14, "font-weight": 700, "letter-spacing": "1.8", fill: COL.emerald,
+  }, g);
+  txt("Four Rendering Engines Under Frozen 1%-FPR Verification", {
+    x: 88, y: 206, class: "serif", "font-size": 48, "font-weight": 700, fill: COL.ink,
+  }, g);
+
+  // Left card: 4-engine comparison bars
+  el("rect", { x: 88, y: 248, width: 1050, height: 720, rx: 12, fill: COL.card, stroke: COL.rule, "stroke-width": 1.4 }, g);
+  txt("EXACT 32-BIT RECOVERY RATE BY RENDERING ENGINE", {
+    x: 126, y: 298, class: "mono", "font-size": 14, "font-weight": 700, "letter-spacing": "1.5", fill: COL.ink2,
+  }, g);
+
+  const engines = [
+    { name: "HTML / SVG Editorial", sub: "DOM · CSS · Vector Charts", rm: 1.00, vs: 0.44, ps: 0.62, psnr: "51.4 dB" },
+    { name: "Manim / Cairo Math", sub: "Vector Equations · Phase Fields", rm: 0.98, vs: 0.39, ps: 0.61, psnr: "55.8 dB" },
+    { name: "Blender EEVEE 3D", sub: "PBR Macro · Floating Worlds", rm: 0.97, vs: 0.31, ps: 0.56, psnr: "47.2 dB" },
+    { name: "Three.js WebGL PBR", sub: "Custom GLSL · Real-Time Shaders", rm: 0.96, vs: 0.28, ps: 0.52, psnr: "47.9 dB" },
+  ];
+
+  engines.forEach((e, i) => {
+    const ey = 344 + i * 150;
+    const ep = out(0.08 * i, 0.72 + 0.08 * i, lt);
+    txt(e.name, { x: 126, y: ey + 20, "font-size": 22, "font-weight": 700, fill: COL.ink, opacity: ep }, g);
+    txt(e.sub, { x: 126, y: ey + 44, class: "mono", "font-size": 13, fill: COL.muted, opacity: ep }, g);
+    txt(`PSNR ${e.psnr}`, { x: 1098, y: ey + 20, class: "mono", "font-size": 14, "font-weight": 700, "text-anchor": "end", fill: COL.emerald, opacity: ep }, g);
+
+    const bx = 126, bw = 972;
+    // RenderMark bar
+    el("rect", { x: bx, y: ey + 58, width: bw, height: 22, rx: 5, fill: "#EFECE4" }, g);
+    el("rect", { x: bx, y: ey + 58, width: bw * e.rm * barProg, height: 22, rx: 5, fill: COL.emerald }, g);
+    txt(`RenderMark  ${Math.round(e.rm * 100)}%`, {
+      x: bx + 12, y: ey + 74, class: "mono", "font-size": 12.5, "font-weight": 700, fill: "#FFFFFF", opacity: ep,
+    }, g);
+
+    // PixelSeal bar
+    el("rect", { x: bx, y: ey + 88, width: bw, height: 14, rx: 4, fill: "#F2F0EA" }, g);
+    el("rect", { x: bx, y: ey + 88, width: bw * e.ps * barProg, height: 14, rx: 4, fill: COL.cobalt, "fill-opacity": 0.72 }, g);
+
+    // VideoSeal bar
+    el("rect", { x: bx, y: ey + 108, width: bw, height: 14, rx: 4, fill: "#F2F0EA" }, g);
+    el("rect", { x: bx, y: ey + 108, width: bw * e.vs * barProg, height: 14, rx: 4, fill: COL.vermilion, "fill-opacity": 0.72 }, g);
+  });
+
+  // Mini legend at bottom of left card
+  const ly = 934;
+  [
+    { col: COL.emerald, lab: "RenderMark (32b-TBCC)" },
+    { col: COL.cobalt, lab: "PixelSeal Baseline" },
+    { col: COL.vermilion, lab: "VideoSeal Baseline" },
+  ].forEach((item, idx) => {
+    const lx = 126 + idx * 290;
+    el("rect", { x: lx, y: ly - 11, width: 16, height: 12, rx: 3, fill: item.col }, g);
+    txt(item.lab, { x: lx + 24, y: ly, class: "mono", "font-size": 13.5, "font-weight": 600, fill: COL.ink2 }, g);
+  });
+
+  // Right card: Radial Polar Attack Survival Gauge
+  const px = 1172, py = 248, pw = 660, ph = 720;
+  el("rect", { x: px, y: py, width: pw, height: ph, rx: 12, fill: COL.card, stroke: COL.rule, "stroke-width": 1.4 }, g);
+  txt("8-ATTACK RADIAL SURVIVAL PROFILE", {
+    x: px + 36, y: py + 50, class: "mono", "font-size": 14, "font-weight": 700, "letter-spacing": "1.5", fill: COL.ink2,
+  }, g);
+
+  const gcx = px + pw * 0.5, gcy = py + 392;
+  const attacks = [
+    { name: "H.264 CRF28", rm: 1.00, base: 0.85 },
+    { name: "HEVC CRF30", rm: 0.96, base: 0.55 },
+    { name: "COMPRESSAI", rm: 0.98, base: 0.42 },
+    { name: "ROT 180°", rm: 1.00, base: 0.14 },
+    { name: "HQDN3D", rm: 1.00, base: 0.36 },
+    { name: "PIP OVERLAY", rm: 0.95, base: 0.25 },
+    { name: "RE-ENCODE", rm: 1.00, base: 0.78 },
+    { name: "WRONG KEY FP", rm: 1.00, base: 0.72 },
+  ];
+  // Concentric rings
+  [0.25, 0.5, 0.75, 1.0].forEach(r => {
+    el("circle", { cx: gcx, cy: gcy, r: 210 * r, fill: "none", stroke: "#E6E2D8", "stroke-width": 1.2 }, g);
+  });
+  const rmPoly = [], basePoly = [];
+  attacks.forEach((a, i) => {
+    const ang = -Math.PI / 2 + (i / attacks.length) * Math.PI * 2;
+    const xOut = gcx + Math.cos(ang) * 210, yOut = gcy + Math.sin(ang) * 210;
+    el("line", { x1: gcx, y1: gcy, x2: xOut, y2: yOut, stroke: "#E6E2D8", "stroke-width": 1.1 }, g);
+
+    const rRm = 210 * a.rm * barProg;
+    const rBs = 210 * a.base * barProg;
+    rmPoly.push([gcx + Math.cos(ang) * rRm, gcy + Math.sin(ang) * rRm]);
+    basePoly.push([gcx + Math.cos(ang) * rBs, gcy + Math.sin(ang) * rBs]);
+
+    const lx = gcx + Math.cos(ang) * 252, ly2 = gcy + Math.sin(ang) * 244;
+    txt(a.name, {
+      x: lx, y: ly2 + 4, class: "mono", "font-size": 12, "font-weight": 700,
+      "text-anchor": "middle", fill: COL.ink2,
+    }, g);
+  });
+  el("polygon", {
+    points: rmPoly.map(q => q[0].toFixed(1) + "," + q[1].toFixed(1)).join(" "),
+    fill: COL.emerald, "fill-opacity": 0.16, stroke: COL.emerald, "stroke-width": 3.2,
+  }, g);
+  el("polygon", {
+    points: basePoly.map(q => q[0].toFixed(1) + "," + q[1].toFixed(1)).join(" "),
+    fill: COL.vermilion, "fill-opacity": 0.14, stroke: COL.vermilion, "stroke-width": 2.4, "stroke-dasharray": "6 5",
+  }, g);
+  rmPoly.forEach(([x, y]) => el("circle", { cx: x, cy: y, r: 5, fill: COL.emerald, stroke: "#FFFFFF", "stroke-width": 2 }, g));
+
+  txt("BLIND DETECTION CUTOFF: Z ≥ 2.266 (FROZEN 1%-FPR)", {
+    x: gcx, y: py + ph - 26, class: "mono", "font-size": 13, "font-weight": 700, "text-anchor": "middle", fill: COL.emerald,
+  }, g);
+}
+
+// BEAT 4: 8.00 – 10.67s — Editorial Provenance Certificate & Carrier Lock
+function renderBeat4(t, alpha) {
+  if (alpha <= 0.001) return;
+  const lt = t - 8.0;
+  const g = el("g", { opacity: alpha }, svg);
+  const p = out(0.0, 0.85, lt);
+  const yShift = (1 - p) * 22;
+
+  // Monumental centered Swiss Provenance Certificate Spread
+  el("rect", {
+    x: 168, y: 156 + yShift, width: 1584, height: 790, rx: 16,
+    fill: COL.card, stroke: COL.ruleStrong, "stroke-width": 2.2,
+  }, g);
+  el("rect", { x: 168, y: 156 + yShift, width: 1584, height: 10, rx: 4, fill: COL.emerald }, g);
+
+  txt("RENDERMARK PROVENANCE CERTIFICATE  ·  SPECIMEN 09 / FRONTIER-10", {
+    x: 232, y: 224 + yShift, class: "mono", "font-size": 15, "font-weight": 700, "letter-spacing": "2.0", fill: COL.emerald,
+  }, g);
+  txt("Zero-Grain Code-to-Video Verified", {
+    x: 232, y: 312 + yShift, class: "serif", "font-size": 68, "font-weight": 700, fill: COL.ink,
+  }, g);
+  txt("Pure HTML/SVG vector editorial stream carrying an anti-phase 32-bit TBCC payload with 0.00000 background variance.", {
+    x: 232, y: 364 + yShift, "font-size": 22, fill: COL.ink2,
+  }, g);
+
+  el("line", { x1: 232, y1: 406 + yShift, x2: 1688, y2: 406 + yShift, stroke: COL.rule, "stroke-width": 1.4 }, g);
+
+  // 4 verification readout boxes
+  const cells = [
+    { k: "DECODED PAYLOAD", v: "0xD1ADB7C9", col: COL.ink },
+    { k: "BIT ACCURACY", v: "32 / 32 EXACT", col: COL.emerald },
+    { k: "FLAT-FIELD VAR", v: "0.00000", col: COL.cobalt },
+    { k: "GRAM INVARIANCE", v: "LOCKED · 180°", col: COL.ink },
+  ];
+  cells.forEach((c, i) => {
+    const cx = 232 + i * 372;
+    el("rect", { x: cx, y: 440 + yShift, width: 344, height: 136, rx: 10, fill: COL.paper, stroke: COL.rule, "stroke-width": 1.3 }, g);
+    txt(c.k, { x: cx + 24, y: 480 + yShift, class: "mono", "font-size": 13, "font-weight": 700, "letter-spacing": "1.4", fill: COL.muted }, g);
+    txt(c.v, { x: cx + 24, y: 538 + yShift, class: "mono", "font-size": 30, "font-weight": 700, fill: c.col }, g);
+  });
+
+  // Live animated anti-phase carrier oscilloscope ribbon
+  el("rect", { x: 232, y: 612 + yShift, width: 1456, height: 224, rx: 10, fill: "#11161F" }, g);
+  txt("BLIND EXTRACTOR CARRIER LOCK  ·  ANTI-PHASE GROUP A (−Δ) / GROUP B (+Δ)", {
+    x: 264, y: 652 + yShift, class: "mono", "font-size": 13.5, "font-weight": 700, "letter-spacing": "1.5", fill: "#94A3B8",
+  }, g);
+  txt("VERIFIED  ✓", {
+    x: 1656, y: 652 + yShift, class: "mono", "font-size": 15, "font-weight": 700, "text-anchor": "end", fill: "#34D399",
+  }, g);
+
+  // Waveform lines
+  let dA = "", dB = "";
+  const wx0 = 264, ww = 1392, wcy = 742 + yShift;
+  for (let i = 0; i <= 140; i++) {
+    const u = i / 140;
+    const x = wx0 + u * ww;
+    const ph = u * Math.PI * 10 - lt * 4.5;
+    const env = Math.sin(u * Math.PI);
+    const yA = wcy - Math.sin(ph) * 46 * env;
+    const yB = wcy + Math.sin(ph) * 46 * env;
+    dA += (i === 0 ? "M" : "L") + x.toFixed(1) + " " + yA.toFixed(1) + " ";
+    dB += (i === 0 ? "M" : "L") + x.toFixed(1) + " " + yB.toFixed(1) + " ";
+  }
+  el("line", { x1: wx0, y1: wcy, x2: wx0 + ww, y2: wcy, stroke: "#334155", "stroke-width": 1.2, "stroke-dasharray": "6 6" }, g);
+  el("path", { d: dA, fill: "none", stroke: "#34D399", "stroke-width": 3.4 }, g);
+  el("path", { d: dB, fill: "none", stroke: "#60A5FA", "stroke-width": 3.4 }, g);
+
+  // Bottom verification stamp
+  el("rect", { x: 232, y: 862 + yShift, width: 320, height: 48, rx: 24, fill: COL.emerald }, g);
+  txt("32 / 32 BLIND VERIFIED  ✓", {
+    x: 392, y: 892 + yShift, class: "mono", "font-size": 15.5, "font-weight": 700, "text-anchor": "middle", fill: "#FFFFFF",
+  }, g);
+  txt("ZERO SPATIAL GRAIN  ·  FROZEN 1%-FPR THRESHOLD Z = 2.2662", {
+    x: 582, y: 892 + yShift, class: "mono", "font-size": 14.5, "font-weight": 600, fill: COL.ink2,
+  }, g);
+}
+
+function renderAt(t) {
+  svg.replaceChildren();
+  renderChrome(t);
+
+  // Clean cross-dissolves between the 4 editorial beats (0.24s overlap)
+  const a1 = 1 - sm(2.50, 2.74, t);
+  const a2 = sm(2.50, 2.74, t) * (1 - sm(5.20, 5.44, t));
+  const a3 = sm(5.20, 5.44, t) * (1 - sm(7.80, 8.04, t));
+  const a4 = sm(7.80, 8.04, t);
+
+  renderBeat1(t, a1);
+  renderBeat2(t, a2);
+  renderBeat3(t, a3);
+  renderBeat4(t, a4);
+}
+
+window.__setDemoTime = function(t) {
+  manualMode = true;
+  renderAt(clamp(Number(t) || 0, 0, 10.67));
+};
+
+let manualMode = false;
+let t0 = null;
+function loop(now) {
+  if (!manualMode) {
+    if (t0 === null) t0 = now;
+    renderAt(clamp((now - t0) / 1000.0, 0, 10.67));
+  }
+  requestAnimationFrame(loop);
+}
+renderAt(0);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

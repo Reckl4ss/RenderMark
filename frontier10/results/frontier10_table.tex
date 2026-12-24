@@ -1,0 +1,26 @@
+% RenderMark Frontier-10 Extended Multi-Engine Benchmark (1920x1080 @ 30fps, Frozen 1%-FPR Cutoff z >= 2.2662)
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{cllccccccccc}
+\toprule
+\# & Scene & Engine & PSNR & CRF17 & CRF28 & HEVC & Rot180 & HQDN3D & PiP & Deflick & Crop480p \\
+\midrule
+01 & RenderMark Concept Launch & Blender 3D & 47.9 & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} \\
+02 & Xiaoke Sky Run & Blender 3D & 45.6 & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} \\
+03 & Xiaoke Marble Machine & Blender 3D & 45.6 & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} \\
+04 & Optical Calibre 32 & Blender 3D & 48.7 & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & 18/32 & \textbf{32/32} & \textbf{32/32} \\
+05 & STORMWAKE & Three.js WebGL & 47.9 & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & 28/32 & \textbf{32/32} & \textbf{32/32} \\
+06 & AEROVANE & Three.js WebGL & 45.7 & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} \\
+07 & SOLARIS PAVILION & Three.js WebGL & 45.6 & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & 14/32 & \textbf{32/32} & \textbf{32/32} \\
+08 & LUMINA PRISM & Blender 3D & 45.7 & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} \\
+09 & XIAOKE ATELIER 3D & Blender 3D & 45.7 & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} \\
+10 & SPECTRAL FLOW & Manim/Cairo & 52.2 & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} & \textbf{32/32} \\
+\midrule
+\multicolumn{3}{l}{\textbf{Frontier-10 Overall (n=10, 3 Engines)}} & \textbf{47.1} & \multicolumn{8}{c}{\textbf{80/80 Blind Detected (100.0\%) \quad|\quad 77/80 Exact 32/32 (96.2\%) \quad|\quad 1/50 Wrong-Key FP}} \\
+\bottomrule
+\end{tabular}
+\caption{Out-of-domain generalization on the \textbf{Frontier-10} 1080p multi-engine suite (6 Blender EEVEE 3D, 3 single-file Three.js WebGL PBR+GLSL, 1 Manim/Cairo vector) evaluated under the frozen Stage~11 1\%-FPR blind detection threshold ($z \ge 2.2662$).}
+\label{tab:frontier10}
+\end{table*}

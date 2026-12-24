@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<style>
+  html, body {
+    margin: 0; padding: 0; width: 1920px; height: 1080px;
+    background: transparent; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
+  }
+  .hud {
+    position: absolute; top: 38px; left: 48px; right: 48px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 12px;
+    padding: 11px 22px; border-radius: 999px;
+    background: rgba(12, 16, 26, 0.80);
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+    color: #F4F7FC; font-size: 19px; font-weight: 700; letter-spacing: 0.08em;
+  }
+  .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #3880FF; box-shadow: 0 0 12px #3880FF;
+  }
+  .dot.ok { background: #26E098; box-shadow: 0 0 12px #26E098; }
+  .sep { color: rgba(255, 255, 255, 0.25); font-weight: 400; }
+  .sub {
+    font-family: "SF Mono", Menlo, monospace; font-size: 16px; font-weight: 600;
+    color: #8EB8FF; letter-spacing: 0.08em;
+  }
+  .sub.ok { color: #5CF2B0; }
+  .right {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 11px 22px; border-radius: 999px;
+    background: rgba(12, 16, 26, 0.80);
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+    font-family: "SF Mono", Menlo, monospace; font-size: 16px; font-weight: 700;
+    color: #C4D4EE; letter-spacing: 0.07em;
+  }
+  .badge {
+    padding: 3px 11px; border-radius: 999px;
+    background: rgba(56, 128, 255, 0.22); color: #8AC0FF;
+    border: 1px solid rgba(56, 128, 255, 0.45);
+  }
+  .badge.ok {
+    background: #20B87C; color: #FFFFFF; border-color: #20B87C;
+  }
+</style>
+</head>
+<body>
+  <div class="hud">
+    <div class="pill">
+      <span class="dot" id="dot"></span>
+      <span>OPTICAL CALIBRE 32</span>
+      <span class="sep">|</span>
+      <span class="sub" id="stage">01 EXPLODED STACK</span>
+    </div>
+    <div class="right">
+      <span>28,800 VPH</span>
+      <span class="sep">·</span>
+      <span class="badge" id="badge">ASSEMBLING</span>
+    </div>
+  </div>
+<script>
+  window.__setCalibreHud = function(t) {
+    const idx = t < 2.70 ? 0 : (t < 5.35 ? 1 : (t < 7.90 ? 2 : 3));
+    const labels = ["01 EXPLODED STACK", "02 GEAR TRAIN MACRO", "03 MAGNETIC LOCK-IN", "32/32 BLIND VERIFIED"];
+    const badges = ["6 LAYERS", "GEAR SYNC", "BEZEL LOCK", "32/32 LOCKED"];
+    document.getElementById("stage").textContent = labels[idx];
+    document.getElementById("badge").textContent = badges[idx];
+    const ok = idx === 3;
+    document.getElementById("dot").classList.toggle("ok", ok);
+    document.getElementById("stage").classList.toggle("ok", ok);
+    document.getElementById("badge").classList.toggle("ok", ok);
+  };
+  window.__setCalibreHud(0);
+</script>
+</body>
+</html>

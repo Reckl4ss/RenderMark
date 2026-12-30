@@ -1,4 +1,4 @@
-"""Source-free split-pilot differential detector for the Stage 6 object channel."""
+"""Source-free split-pilot differential detector for the Object-branch object channel."""
 
 from __future__ import annotations
 

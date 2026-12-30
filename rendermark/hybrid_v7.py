@@ -1,4 +1,4 @@
-"""Stage 7 render routing and blind, two-branch watermark detection."""
+"""Hybrid render routing and blind, two-branch watermark detection."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Shared 3D Tabletop Flat-Tablet World Toolkit (matching Douyin 一页枝鸥 / rari reference aesthetic!):
+"""Shared 3D Tabletop Flat-Tablet World Toolkit (procedural glass-tablet studio setup)::
 - Dark velvet plum-obsidian tabletop (#13111A)
 - Flat-lying rounded 3D glass tablets with TRUE glossy coat reflections of Xiaoke!
 - Dynamic Idle <-> Active screen state shader-mix (buttons light up, drop-zones flash, 100% progress!)
@@ -32,7 +32,7 @@ def setup_tabletop_world(sc, res=(1920, 1080), samples=20, motion_blur=True):
         bloom_mix=-0.84,
     )
     sc.render.motion_blur_shutter = 0.42
-    # Deep velvet plum-obsidian tabletop plane (matches Douyin reference rich plum-slate sheen!)
+    # Deep velvet plum-obsidian tabletop plane (rich plum-slate tabletop finish)
     m_table = wk.make_mat("DT_Table", wk.hex_lin("#241E32"), rough=0.44, metal=0.08, coat=0.18)
     wk.add_rbox("DT_Tabletop", size=(46.0, 20.0, 0.20), bevel=0.02, loc=(0.0, 0.2, -0.10), mat=m_table)
 

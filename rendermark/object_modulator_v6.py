@@ -1,4 +1,4 @@
-"""Render Stage 6 color shifts on DOM paint targets and Cairo vector styles."""
+"""Render Object-level color shifts on DOM paint targets and Cairo vector styles."""
 
 from __future__ import annotations
 

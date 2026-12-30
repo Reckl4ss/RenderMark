@@ -1,4 +1,4 @@
-"""Video 1 (Douyin Reference 3D Flat-Tablet One-Take Style): 《小克 · 概念宣传片：隐形之印》
+"""Video 1 (Studio Reference 3D Flat-Tablet One-Take Style): 《mascot · 概念宣传片：隐形之印》
 Duration: 10.67 s = 320 frames @ 30 fps (exact RenderMark 2P window, 120 BPM!)
 4 flat-lying rounded glossy glass tablets on dark velvet plum-obsidian tabletop (X = -9.6, -3.2, +3.2, +9.6):
   T1 (Dark IDE) -> T2 (Bright Alabaster Carrier) -> T3 (Dark Attack Defense) -> T4 (Obsidian Keynote Verify)

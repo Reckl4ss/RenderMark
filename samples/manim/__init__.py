@@ -1,1 +1,1 @@
-"""Offline Cairo scenes for the Stage 5 cross-engine benchmark."""
+"""Offline Cairo scenes for the Manim cross-engine benchmark."""

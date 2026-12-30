@@ -1,9 +1,9 @@
-"""Package BOTH Douyin-Reference 3D Flat-Tablet One-Take Videos:
+"""Package BOTH Studio-Reference 3D Flat-Tablet One-Take Videos:
   1. Render minimal top-left HyperFrames HUD PNG overlays (320 transparent frames each, ~12s)
   2. Synthesize 120 BPM crisp percussive tactile soundtracks synced to exact leap/slam/drop timestamps
   3. Composite 3D frames + HyperFrames HUD + RenderMark Ch2 zero-grain 3-axis Y/Cb/Cr LUT -> lossless MKV
   4. Encode 1080p bt709/tv yuv420p H.264 + 48kHz stereo AAC MP4s
-  5. Run exact frozen Stage 11/12 RenderMark blind detection + 7 real attacks + 5 wrong-key FP checks!
+  5. Run exact frozen frozen/12 RenderMark blind detection + 7 real attacks + 5 wrong-key FP checks!
 """
 from __future__ import annotations
 
@@ -278,7 +278,7 @@ def process_one(mode: str, title: str, frames_dir: Path, out_name: str, hud_html
     schedule = FrameSchedule(global_config(cfg), payload, watermarked=True)
 
     hud_imgs = render_hud_states(mode, hud_html)
-    wav_path = ROOT / "audio" / f"{mode}_douyin_120bpm.wav"
+    wav_path = ROOT / "audio" / f"{mode}_concept_launch_120bpm.wav"
     build_audio(mode, wav_path)
 
     work = OUT_DIR / f"{mode}{tag_suffix}"
@@ -323,7 +323,7 @@ def process_one(mode: str, title: str, frames_dir: Path, out_name: str, hud_html
         "showcase_mp4": str(mp4_path),
         "evaluations": {},
     }
-    wkeys = [f"wrong-douyin-{mode}/{i}" for i in range(5)]
+    wkeys = [f"wrong-concept_launch-{mode}/{i}" for i in range(5)]
     print(f"[{mode}] Evaluating showcase_crf17_audio...", flush=True)
     res["evaluations"]["showcase_crf17_audio"] = eval_video(mp4_path, cfg, payload, wrong_keys=wkeys)
     atk_dir = work / "attacks"
@@ -345,8 +345,8 @@ def main():
     sfx = "_en" if args.lang == "en" else ""
     hud_html = ROOT / "src" / ("hud_overlay_en.html" if args.lang == "en" else "hud_overlay.html")
     specs = [
-        ("v1", "Video 1: RenderMark Concept Launch (3D Flat-Tablet One-Take, EN)", ROOT / f"frames_v1{sfx}", f"v1_douyin3d_concept{sfx}_1080p_rendermark.mp4"),
-        ("v2", "Video 2: RenderMark 3D Code Pipeline (3D Multi-App Workflow, EN)", ROOT / f"frames_v2{sfx}", f"v2_douyin3d_flowchart{sfx}_1080p_rendermark.mp4"),
+        ("v1", "Video 1: RenderMark Concept Launch (3D Flat-Tablet One-Take, EN)", ROOT / f"frames_v1{sfx}", f"v1_concept_launch3d_concept{sfx}_1080p_rendermark.mp4"),
+        ("v2", "Video 2: RenderMark 3D Code Pipeline (3D Multi-App Workflow, EN)", ROOT / f"frames_v2{sfx}", f"v2_concept_launch3d_flowchart{sfx}_1080p_rendermark.mp4"),
     ]
     for mode, title, fdir, mp4_name in specs:
         if args.only != "all" and args.only != mode:
@@ -359,9 +359,9 @@ def main():
         if p.exists():
             vids.append(json.loads(p.read_text(encoding="utf-8")))
     rep = {"frozen_cutoff": FROZEN_UNIFIED_CUTOFF, "videos": vids}
-    rp = OUT_DIR / f"douyin3d{sfx}_rendermark_bench.json"
+    rp = OUT_DIR / f"concept_launch3d{sfx}_rendermark_bench.json"
     rp.write_text(json.dumps(rep, indent=2, ensure_ascii=False), encoding="utf-8")
-    print("WROTE DOUYIN-3D BENCH:", rp)
+    print("WROTE STUDIO-3D BENCH:", rp)
     for v in vids:
         print(f"\n=== {v['mode']} ({v['title']}, PSNR={v['ch2_psnr_db']} dB, motion={v['mean_motion_diff']}) ===")
         for k, ev in v["evaluations"].items():

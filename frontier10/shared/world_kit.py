@@ -1,5 +1,5 @@
 """Shared Blender (bpy) 3D World, Material, Camera, Geometry, and Xiaoke Mascot Rig Toolkit.
-Strictly follows Rick's rick-3d-code-anim engineering rules:
+Procedural Blender (bpy) 3D rendering conventions:
 - Pure per-frame Python apply(t) animation (zero manual keyframes)
 - BLENDER_EEVEE (Blender 5.3.1 Metal) + AgX - Punchy + Raytracing + Soft Shadows
 - Proper sRGB -> Linear color conversion so terracotta coral & Klein blue pop cleanly under AgX

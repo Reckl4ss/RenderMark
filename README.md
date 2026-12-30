@@ -1,36 +1,38 @@
 # RenderMark
 
-**Render-time provenance for code-generated video**
+**Preserving Provenance from LLM-Generated Code to Video**
 
-[Project Page](https://reckl4ss.github.io/rendermark-page/) · [Paper (PDF)](paper/RenderMark_final.pdf) · [Frontier-10 Source](frontier10/) · [Frontier-10 Videos & Figures (Release)](https://github.com/Reckl4ss/rendermark-page/releases/tag/frontier-10-pack) · [Reproduction Map](docs/REPRODUCE_MAP.md) · [Frozen Results](results/)
+[Project Page](https://reckl4ss.github.io/rendermark-page/) · [Paper (PDF)](paper/RenderMark.pdf) · [Cross-Engine 1080p Suite](frontier10/) · [Videos & Figure Assets (Release)](https://github.com/Reckl4ss/rendermark-page/releases/tag/frontier-10-pack) · [Reproducibility Map](docs/REPRODUCE_MAP.md) · [Frozen Results](results/)
 
-RenderMark embeds a keyed 32-bit identifier while rendering HTML/SVG or Manim scenes. It gives two balanced groups of foreground objects opposing color shifts without repainting the backdrop. Where foreground coverage is too low—or for external 3D engines without an object-paint hook such as Blender and Three.js—it falls back to a frame-wide carrier. The blind receiver reads the distributed video using only the video and the key. RenderMark+Sync also searches for playback-speed changes.
+RenderMark is a training-free, render-time watermarking framework for code-rendered video. During rendering (HTML/SVG/JS via Playwright or vector scenes via Manim/Cairo), RenderMark assigns foreground objects by identity to two area-balanced groups and shifts their paint colors in opposite directions with a keyed periodic 32-bit packet, leaving constant-color backdrops untouched. When foreground coverage is too low—or for external 3D engines without an object-paint hook such as Blender and Three.js—an automatic router falls back to a frame-wide carrier. At verification time, a blind two-branch split-pilot detector recovers the 32-bit identifier from the exported video and the secret key alone, without access to source code, clean videos, or object masks. `RenderMark+Sync` further recovers playback-speed changes via blind 1D period search.
 
-## Results
+## Benchmark Summary
 
-The main benchmark contains 30 code-rendered scenes at `1280×720 @ 30 fps`: 16 generated HTML/SVG/JS scenes (8 GLM and 8 Qwen) and 14 Manim scenes. Verified recovery requires all 32 bits correct and a score strictly above the calibrated threshold (`z > 2.26622680921`). We additionally evaluate a 10-scene `1920×1080` multi-engine extension (`frontier10/`: 6 Blender EEVEE 3D, 3 Three.js WebGL PBR+GLSL, 1 Manim/Cairo) at the same frozen cutoff without recalibration.
+The primary benchmark consists of 30 code-rendered scenes at `1280×720 @ 30 fps`: 16 HTML/SVG/JS scenes generated from VibeVideoBench stories (8 GLM, 8 Qwen) and 14 Manim scenes (18 object-routed, 12 global-routed). A clip counts as **verified** only when all 32 bits match and the blind score strictly exceeds the frozen 1%-FPR wrong-key cutoff (`z > 2.26622680921`). We also evaluate 10 cross-engine `1920×1080` scenes (`frontier10/`: 6 Blender EEVEE 3D, 3 Three.js WebGL PBR+GLSL, 1 Manim/Cairo) at the same frozen cutoff without recalibration.
 
-| Experiment | Finding |
+| Evaluation | Headline Result |
 | --- | --- |
-| Visual purity and calibration | RenderMark had lower flat-region variance than both neural baselines on **28/29** eligible scenes (two-sided p = 1.12 × 10⁻⁷), with **24/29** exact zeros. Leaving out each of **24 story groups** preserved **28/28** fixed-scale counts. RenderMark produced 208/21,000 wrong-key positives and 0/30 clean positives. |
-| Object access | In the eight-scene 2 × 2 ablation with clock modulation off, object modulation raised clock-matched PSNR by **6.18 dB**, reduced background temporal color change by **95.1%** and raised deflicker recovery from **1/8 to 7/8**. |
-| Blind synchronization | At 1.05×, fixed speed, asymmetric search and symmetric search verified **0/30, 13/30 and 27/30**. Across all 30 scenes, unseen speeds 0.95×, 1.03× and 1.08× yielded **28, 26 and 23** recoveries, totaling **77/90** unseen and **104/120** overall. Clean positives were **0/30**. |
-| CUDA timing | Warm single-key search and decoding on cached traces averaged **0.71 s/clip** over 30 clips (41.79× against 29.64 s CPU). The six matched clips averaged 0.76 s (38.97×). All 48 audited winners agreed with zero score drift. |
-| Removal stress | **30 scenes × 11 attacks × 7 methods = 2,310 pairs.** Verified out of 330 per method were RenderMark **291**, RM-Global **295**, TrustMark-Q 226, PixelSeal 207, VideoSeal 110, DWT-DCT-SVD 50 and RivaGAN 4. RenderMark retained 29/30 under Real-ESRGAN and 28/30 under picture-in-picture (RM-Global 20/30). |
-| Multi-engine 1080p extension (`frontier10/`) | **10 scenes × 8 conditions = 80 clips** (6 Blender, 3 Three.js, 1 Manim) at the frozen cutoff: **80/80 detected (100.0%)**, **77/80 exact 32/32 verified (96.2%)**, **1/50 wrong-key FP**, **47.07 dB** mean clock-matched PSNR. |
-| End-to-end rendering | Six paired scenes (1,155 frames) took **33.92 s** marked and **26.01 s** clean, or **+6.85 ms/frame** including route selection. |
+| Flat-region purity & calibration | Lower `FlatVar` than both VideoSeal and PixelSeal on **28/29** eligible scenes (two-sided sign test, *p* = 1.12 × 10⁻⁷), with **24/29** exact zeros. Leave-one-story-out calibration across **24** story groups preserved fixed-scale counts (**28/28**), with **208/21,000** wrong-key positives (0.99%) and **0/30** clean positives. |
+| Object-access ablation (2×2) | On 8 object-routed scenes (clock pilots off), opposed object modulation raised clock-matched PSNR by **+6.18 dB**, cut backdrop temporal color shift (`BG dtLab`) by **95.1%**, and lifted 9-frame global deflicker verification from **1/8 to 7/8**. |
+| Blind speed synchronization | At 1.05× speed, fixed-speed, 4,095-draw, and 32,768-draw symmetric search verified **0/30, 13/30, and 27/30** clips. On three unseen speeds (0.95×, 1.03×, 1.08×), `RenderMark+Sync` verified **28, 26, and 23** clips (**77/90** unseen; **104/120** across all four speeds; **0/30** clean positives). |
+| CUDA sync acceleration | Warm single-key speed search and decoding on cached traces averaged **0.71 s/clip** across 30 clips on an RTX 4090 D (**41.79×** vs. 29.64 s CPU; **38.97×** on 6 matched clips) with zero score drift across all 48 audited winners. |
+| 11-attack removal stress test | **30 scenes × 11 attacks × 7 methods = 2,310 clips.** Verified out of 330: RenderMark **291** (318 detected), RM-Global **295** (327 detected), TrustMark-Q **226**, PixelSeal **207**, VideoSeal **110**, DWT-DCT-SVD **50**, RivaGAN **4**. RenderMark verified **29/30** under Real-ESRGAN (≤2/30 for post-hoc baselines) and **28/30** under picture-in-picture (RM-Global 20/30). |
+| Cross-engine 1080p suite (`frontier10/`) | **10 scenes × 8 conditions = 80 clips** at the frozen cutoff: **80/80** detected (**100.0%**), **77/80** exact 32/32 verified (**96.2%**), **1/50** wrong-key positives, **47.07 dB** mean clock-matched PSNR. |
+| End-to-end rendering overhead | Six paired scenes (1,155 frames on Apple M4) took **33.92 s** marked vs. **26.01 s** clean (**+6.85 ms/frame** including coverage routing). |
 
-Local temporal smoothing reduced recovery to 1/30, and HEVC CRF 30 reduced 720p recovery to 13/30 (25/30 detected). The separate adapted 720p UnMarker experiment verified 3/6 for RenderMark. The eleven-attack matrix uses a Spectral-LPIPS proxy for this attack family. See the [protocol notes](docs/REPRODUCE_MAP.md) for calibration, dependencies and limits.
+**Known limitations**: Because RenderMark carries its signal along time and places 56 of 64 payload symbols on chrominance, 5-frame per-pixel temporal smoothing reduces 720p verification to **1/30** and low-bitrate HEVC CRF 30 reduces it to **13/30** (25/30 detected). In a separate adapted 720p UnMarker evaluation (6 scenes), RenderMark verified **3/6**. See the [Reproducibility Map](docs/REPRODUCE_MAP.md) and the paper for full experimental protocols and limitations.
 
 ## Quickstart
 
-From the repository root, Python 3.9+ can verify all 21 frozen benchmark JSON files and recompute the main results using only the standard library.
+### 1. Offline Verification of Frozen Benchmark Results
+Using only the Python 3.9+ standard library, verify all 21 frozen SHA-256-checked JSON files and recompute the headline benchmark metrics:
 
 ```sh
 python3 experiments/verify_results.py
 ```
 
-For the [core CLI](rendermark/__main__.py), use an environment with NumPy, SciPy, Pillow, Playwright with Chromium, FFmpeg with libx264rgb, and FFprobe. This six-second example uses a public demonstration key and the fixed-speed receiver. Compare the displayed payload with the input. The score alone does not establish ownership.
+### 2. Render and Blind-Decode a Demo Video
+Requires NumPy, SciPy, Pillow, Playwright with Chromium, FFmpeg (`libx264rgb`), and FFprobe:
 
 ```sh
 export RENDERMARK_KEY=demo-key
@@ -38,12 +40,38 @@ python -m rendermark render samples/html/static_chart_demo.html outputs_demo/cha
 python -m rendermark decode outputs_demo/chart.mp4
 ```
 
-Tests also use libx264 and libvmaf. The main environment skips four Cairo integration tests. Run them separately with Manim Community in an environment named `.venv_manim`.
+### 3. Run Unit Tests
+Tests additionally require `libx264` and `libvmaf`. Four Manim/Cairo integration tests are skipped unless Manim Community is installed in the active environment:
 
 ```sh
 export PYTHONPATH=.:experiments
-python -m unittest discover -s tests -p 'test_*.py'
-.venv_manim/bin/python -m unittest tests/test_manim_hook_v5.py
+python -m unittest discover -s tests -p "test_*.py"
 ```
 
-Full experiment replay requires external video masters, model weights and renderer environments. The [reproduction map](docs/REPRODUCE_MAP.md) separates these steps from the offline checks.
+## Repository Structure
+
+- `rendermark/` — Core packet codec, HTML/SVG and Manim render-time modulators, coverage router, blind two-branch extractor, and CPU/CUDA speed-sync detector.
+- `frontier10/` — Source code and frozen results for the 10-scene `1080p` cross-engine suite (Blender EEVEE, Three.js WebGL, Manim/Cairo) plus the HTML/SVG visual-purity specimen.
+- `experiments/` — Benchmark, ablation, speed-search, stress-test, and offline verification drivers.
+- `results/` — 21 frozen JSON records with SHA-256 manifests (`results/SHA256SUMS`).
+- `samples/` — Minimal HTML and Manim example inputs for the CLI quickstart.
+- `tests/` — Unit and integration tests.
+- `docs/REPRODUCE_MAP.md` — Detailed mapping from paper tables to frozen JSON records and experiment drivers.
+- `paper/RenderMark.pdf` — Preprint manuscript.
+
+## Citation
+
+If you find RenderMark useful in your research, please cite our preprint:
+
+```bibtex
+@article{rendermark2026,
+  title   = {RenderMark: Preserving Provenance from LLM-Generated Code to Video},
+  author  = {RenderMark Authors},
+  year    = {2026},
+  note    = {Preprint. Project page: https://reckl4ss.github.io/rendermark-page/}
+}
+```
+
+## License
+
+This project is released under the [MIT License](LICENSE).
